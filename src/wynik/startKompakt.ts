@@ -19,12 +19,7 @@ import {
 import { type JednostkaGeoJson, type OkolicaNaMapie, okolicaNaMapie } from '@/mapa/okolica/granice'
 import { daneJesliGotowe, pozwolNaPelneDane } from './dane.ts'
 import { type SkaleKafli, skaleKafli, wczytajKafleAdresow, wczytajPlikId } from './kafle.ts'
-import {
-  dekodujId,
-  type IndeksKompaktu,
-  kolejnoscId,
-  type PlikOkolicKompaktu,
-} from './kompakt.ts'
+import { dekodujId, type IndeksKompaktu, kolejnoscId, type PlikOkolicKompaktu } from './kompakt.ts'
 import { type StanDanychHeksow, useDaneHeksow } from './kompaktBiezacy.ts'
 import { przegladMenedzer } from './przeglad.ts'
 import type { Skala } from './silnik.ts'
