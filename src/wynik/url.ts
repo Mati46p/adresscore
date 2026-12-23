@@ -94,7 +94,8 @@ function czytajUstawienia(tekst: string | null): StanUrl['ustawienia'] {
     if (!k || typeof k !== 'object' || Array.isArray(k)) return null
     const wagi = Object.entries(w)
     const kierunki = Object.entries(k)
-    if (wagi.length > 100 || kierunki.length > 100) return null
+    // Każda warstwa miasta to jeden wpis (Kraków: 127), więc limit ma spory zapas; długość i tak tnie `MAKS_USTAWIENIA`.
+    if (wagi.length > 400 || kierunki.length > 400) return null
     if (
       wagi.some(
         ([id, wartosc]) =>
