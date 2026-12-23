@@ -1338,7 +1338,7 @@ export function MapaKrakowa({
             className="mapa-ustawienia__panel"
             data-otwarte={ustawieniaOtwarte || undefined}
           >
-            <label htmlFor={idKrycia}>Krycie heksów</label>
+            <label htmlFor={idKrycia}>Krycie kolorów</label>
             <input
               id={idKrycia}
               className="mapa-ustawienia__suwak"
@@ -1347,7 +1347,7 @@ export function MapaKrakowa({
               max="100"
               step="5"
               value={krycieHeksow}
-              aria-valuetext={`${krycieHeksow}% krycia heksów`}
+              aria-valuetext={`${krycieHeksow}% krycia kolorów`}
               onChange={(e) => setKrycieHeksow(Number(e.currentTarget.value))}
             />
             <output htmlFor={idKrycia} className="mapa-ustawienia__wartosc">

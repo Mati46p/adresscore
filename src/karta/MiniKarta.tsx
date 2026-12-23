@@ -42,7 +42,6 @@ export function MiniKarta({
   const [zamkniety, setZamkniety] = useState<number | null>(null)
   if (!wynik || (wariant === 'mapa' && zamkniety === indeks)) return null
 
-  const { mocne, slabe } = mocneISlabe(wynik.warstwy, wynik.wynik, 3)
   const { zDanymi, razem } = liczbyWarstw(wynik.warstwy)
   const Znacznik = wariant === 'mapa' ? 'aside' : 'section'
 
@@ -92,12 +91,8 @@ export function MiniKarta({
           )}
         </div>
       </div>
-      {(mocne.length > 0 || slabe.length > 0) && (
-        <div className="mini-karta__czynniki">
-          <Lista tytul="Mocne" pozycje={mocne} wariant="plus" />
-          <Lista tytul="Słabe" pozycje={slabe} wariant="minus" />
-        </div>
-      )}
+      {/* W arkuszu czynniki stoją osobno, w przewijanej treści (`CzynnikiMiniKarty`). */}
+      {wariant === 'mapa' && <Czynniki wynik={wynik} />}
       <div className="mini-karta__akcje">
         <button
           type="button"
@@ -118,6 +113,23 @@ export function MiniKarta({
         </button>
       </div>
     </Znacznik>
+  )
+}
+
+/** Mocne i słabe strony adresu z arkusza: pod nagłówkiem z wynikiem, żeby ten został niski. */
+export function CzynnikiMiniKarty({ indeks }: { indeks: number }) {
+  const wynik = useWynikAdresu(indeks)
+  return wynik ? <Czynniki wynik={wynik} /> : null
+}
+
+function Czynniki({ wynik }: { wynik: NonNullable<ReturnType<typeof useWynikAdresu>> }) {
+  const { mocne, slabe } = mocneISlabe(wynik.warstwy, wynik.wynik, 3)
+  if (mocne.length === 0 && slabe.length === 0) return null
+  return (
+    <div className="mini-karta__czynniki">
+      <Lista tytul="Mocne" pozycje={mocne} wariant="plus" />
+      <Lista tytul="Słabe" pozycje={slabe} wariant="minus" />
+    </div>
   )
 }
 

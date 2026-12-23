@@ -30,7 +30,7 @@ export function Ranking({ nazwaWarstwy }: { nazwaWarstwy: string }) {
   const wstepne = useRankingWstepny(5)
   const wynikiMapy = useWynikiMapy()
   // Dokładny ranking liczy się na wszystkich adresach, więc otwarcie zakładki otwiera pełne dane (bramka
-  // w `dane.ts`). Do ich dojścia stoi wstępny ranking z heksów kompaktu.
+  // w `dane.ts`). Do ich dojścia stoi wstępny ranking z przybliżenia z kompaktu.
   useEffect(() => {
     pozwolNaPelneDane()
   }, [])
@@ -50,13 +50,13 @@ export function Ranking({ nazwaWarstwy }: { nazwaWarstwy: string }) {
         {/* Stały region: czytnik ogłasza przejście od wstępnego do dokładnego rankingu. */}
         <p role="status" style={{ margin: 0, color: 'var(--tekst-2)' }}>
           {dane.stan === 'blad'
-            ? 'Wstępny ranking z heksów – nie udało się policzyć dokładnego.'
-            : 'Wstępny ranking z heksów – liczę dokładny…'}
+            ? 'Wstępny, przybliżony ranking – nie udało się policzyć dokładnego.'
+            : 'Wstępny, przybliżony ranking – liczę dokładny…'}
         </p>
         {wynikiMapy.brakWarstwy ? (
           <p style={{ margin: 0, color: 'var(--tekst-2)' }}>
             Warstwy „{nazwaWarstwy}” nie ma {miasto.wMiescie}, więc nie ułożymy rankingu ulic. Brak
-            danych to nie zero – wybierz „Wynik tej okolicy” albo warstwę z listy nad mapą.
+            danych to nie zero – wybierz „Wynik okolicy” albo warstwę z listy nad mapą.
           </p>
         ) : wstepne.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--tekst-2)' }}>Ustaw wagi, żeby policzyć wynik.</p>
@@ -119,7 +119,7 @@ export function Ranking({ nazwaWarstwy }: { nazwaWarstwy: string }) {
         // Warstwa wybrana w innym mieście: tu jej nie ma, więc brak danych, a nie wynik łączny ani zero (FR-004).
         <p style={{ margin: 0, color: 'var(--tekst-2)' }}>
           Warstwy „{nazwaWarstwy}” nie ma {miasto.wMiescie}, więc nie ułożymy rankingu ulic. Brak
-          danych to nie zero – wybierz „Wynik tej okolicy” albo warstwę z listy nad mapą.
+          danych to nie zero – wybierz „Wynik okolicy” albo warstwę z listy nad mapą.
         </p>
       ) : najlepsze.length === 0 ? (
         <p style={{ margin: 0, color: 'var(--tekst-2)' }}>Ustaw wagi, żeby policzyć wynik.</p>
