@@ -22,7 +22,7 @@
 }
 .biznes-etykieta {
   color: var(--akcent);
-  font-size: 0.77rem;
+  font-size: var(--rozmiar-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -44,12 +44,12 @@
   margin: 0;
   padding: 8px 14px 12px;
   border: 1px solid var(--ramka);
-  border-radius: 10px;
+  border-radius: var(--promien-m);
   background: var(--powierzchnia);
 }
 .biznes-filtry legend {
   padding: 0 6px;
-  font-size: 0.9rem;
+  font-size: var(--rozmiar-m);
   font-weight: 700;
 }
 .biznes-filtr {
@@ -60,7 +60,7 @@
   min-height: var(--cel-dotyku);
   margin: 0 -8px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   cursor: pointer;
 }
 .biznes-filtr input {
@@ -72,30 +72,30 @@
 }
 .biznes-filtr strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--rozmiar-m);
   line-height: 1.35;
 }
 .biznes-filtr small {
   display: block;
   margin-top: 2px;
   color: var(--tekst-3);
-  font-size: 0.8rem;
+  font-size: var(--rozmiar-s);
   line-height: 1.4;
 }
 .biznes-filtry-pusto {
   margin: 4px 0 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   background: var(--ostrzezenie-tlo);
   color: var(--ostrzezenie-tekst);
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
   line-height: 1.4;
 }
 .biznes-komunikat {
   max-width: 1500px;
   margin: 0 auto 16px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   background: var(--ostrzezenie-tlo);
   color: var(--ostrzezenie-tekst);
 }
@@ -105,7 +105,7 @@
   min-height: var(--cel-dotyku);
   padding: 10px;
   border: 1px solid var(--ramka-pola);
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   background: var(--powierzchnia);
   color: var(--tekst);
   font: inherit;
@@ -128,7 +128,7 @@
   height: min(75vh, 750px);
   min-height: 490px;
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--promien);
   overflow: hidden;
 }
 .biznes-mapa > div:last-child {
@@ -147,7 +147,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px;
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   background: var(--powierzchnia);
   box-shadow: 0 2px 8px rgb(24 32 43 / 0.2);
 }
@@ -159,17 +159,20 @@
 .biznes-sterowanie button:not([data-postawione]) {
   border-style: dashed;
 }
+.biznes-metoda p {
+  margin: 0;
+}
 .biznes-limit,
 .biznes-sterowanie span:last-child {
   color: var(--tekst-3);
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
 }
 .biznes-sterowanie button,
 .biznes-panel button {
   min-width: var(--cel-dotyku);
   min-height: var(--cel-dotyku);
   border: 1px solid var(--akcent);
-  border-radius: 7px;
+  border-radius: var(--promien-m);
   background: var(--powierzchnia);
   padding: 8px 12px;
   color: var(--akcent);
@@ -203,17 +206,40 @@
   align-content: start;
   gap: 16px;
 }
+.biznes-recznie {
+  padding: 0 var(--odstep-4);
+  border: 1px solid var(--ramka);
+  border-radius: var(--promien);
+  background: var(--powierzchnia);
+}
+.biznes-recznie summary,
+.biznes-metoda summary {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-2);
+  min-height: var(--cel-dotyku);
+  color: var(--akcent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.biznes-recznie summary::before,
+.biznes-metoda summary::before {
+  content: "›";
+  transition: transform var(--czas-szybki);
+}
+.biznes-recznie[open] summary::before,
+.biznes-metoda[open] summary::before {
+  transform: rotate(90deg);
+}
 .biznes-panel form {
   display: grid;
   gap: 10px;
-  padding: 18px;
-  background: var(--akcent-jasny);
-  border-radius: 10px;
+  padding-bottom: var(--odstep-4);
 }
 .biznes-panel label {
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
+  font-size: var(--rozmiar-m);
 }
 /* Karty miejsc w rzędzie pod mapą: obok siebie porównuje się je wzrokiem, bez przewijania. */
 .biznes-porownanie {
@@ -226,12 +252,12 @@
 .biznes-ocena {
   background: var(--powierzchnia);
   border: 1px solid var(--ramka);
-  border-radius: 10px;
+  border-radius: var(--promien-m);
   padding: 18px;
 }
 .biznes-ocena h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--rozmiar-xl);
 }
 .biznes-ocena-top {
   display: flex;
@@ -241,12 +267,12 @@
 .biznes-wspolrzedne {
   margin: 5px 0 14px;
   color: var(--tekst-3);
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
 }
 .biznes-glowna {
   padding: 12px;
   background: var(--akcent-jasny);
-  border-radius: 8px;
+  border-radius: var(--promien-m);
 }
 .biznes-glowna p {
   margin: 0;
@@ -255,7 +281,7 @@
 .biznes-glowna .biznes-glowna-filtry {
   margin-top: 8px;
   color: var(--tekst-2);
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
 }
 .biznes-glowna strong {
   display: block;
@@ -283,7 +309,7 @@
 }
 .biznes-czynniki-naglowek {
   margin: 16px 0 6px;
-  font-size: 1rem;
+  font-size: var(--rozmiar-m);
 }
 .biznes-czynniki {
   margin: 0;
@@ -306,12 +332,12 @@
   max-width: 1500px;
   margin: 24px auto 0;
   color: var(--tekst-2);
-  font-size: 0.88rem;
+  font-size: var(--rozmiar-m);
   line-height: 1.5;
 }
 .biznes-zrodla h2 {
   margin: 0 0 6px;
-  font-size: 1rem;
+  font-size: var(--rozmiar-m);
   color: var(--tekst);
 }
 .biznes-zrodla ul {
@@ -340,4 +366,15 @@
     min-height: 390px;
     height: 55vh;
   }
+}
+.biznes-ocena-top button {
+  min-width: var(--cel-dotyku);
+  min-height: var(--cel-dotyku);
+  padding: 0 var(--odstep-3);
+  border: 1px solid var(--ramka-pola);
+  border-radius: var(--promien-m);
+  background: var(--powierzchnia);
+  color: var(--tekst-2);
+  font: inherit;
+  cursor: pointer;
 }

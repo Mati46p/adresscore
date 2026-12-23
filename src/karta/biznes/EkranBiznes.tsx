@@ -265,14 +265,20 @@ function BiznesZPopytem() {
           <p className="biznes-etykieta">TRYB BIZNESOWY</p>
           <h1 tabIndex={-1}>Lokalizacja dla branży „{nazwaBranzy}”</h1>
           <p>
-            Wybierz branżę, a następnie postaw na mapie do {ID_MIEJSC.length} miejsc testowych (A–E)
-            i porównaj je ze sobą. Kolor pokazuje liczbę adresów w zasięgu na jeden istniejący
-            punkt: im ciemniejszy, tym słabiej obsłużony popyt. Najmocniejszy kolor zaczyna się przy
-            95. percentylu heksów, które mają jakikolwiek punkt. Heks bez żadnego punktu w zasięgu
-            to osobna kategoria: jego kolor wynika z liczby adresów w zasięgu (tak, jakby stał tam
-            jeden punkt), a dymek mówi wprost, że punktu nie ma. Dokładne liczby zobaczysz po
-            wskazaniu miejsca na mapie.
+            Zobacz, gdzie klientów jest dużo, a punktów takich jak Twój mało. Kliknij na mapie do{' '}
+            {ID_MIEJSC.length} miejsc i porównaj je obok siebie.
           </p>
+          <details className="biznes-metoda">
+            <summary data-cel="biznes-jak-liczymy">Jak czytać mapę i jak liczymy</summary>
+            <p>
+              Kolor pokazuje liczbę adresów w zasięgu na jeden istniejący punkt: im ciemniejszy, tym
+              słabiej obsłużony popyt. Najmocniejszy kolor zaczyna się przy 95. percentylu pól
+              siatki, które mają jakikolwiek punkt. Pole bez żadnego punktu w zasięgu to osobna
+              kategoria: jego kolor wynika z liczby adresów w zasięgu (tak, jakby stał tam jeden
+              punkt), a dymek mówi wprost, że punktu nie ma. Dokładne liczby zobaczysz po wskazaniu
+              miejsca na mapie.
+            </p>
+          </details>
         </div>
       </div>
       {blad && (
@@ -288,7 +294,7 @@ function BiznesZPopytem() {
       <div className="biznes-uklad">
         <div className="biznes-kolumna-mapy" data-sekcja="biznes-mapa">
           <div className="biznes-sterowanie">
-            <span>Stawiasz miejsce:</span>
+            <span>Kliknij mapę, żeby postawić miejsce:</span>
             {ID_MIEJSC.map((id, i) => (
               <button
                 key={id}
@@ -367,39 +373,42 @@ function BiznesZPopytem() {
               onZmien={ustawFiltryBiznesu}
             />
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              postaw(Number(lonTekst), Number(latTekst))
-            }}
-          >
-            <strong>Postaw punkt {aktywny.toUpperCase()} współrzędnymi</strong>
-            <label>
-              Długość geograficzna{' '}
-              <input
-                type="number"
-                step="0.000001"
-                min={GRANICE_PUNKTU.lonMin}
-                max={GRANICE_PUNKTU.lonMax}
-                value={lonTekst}
-                onChange={(e) => setLonTekst(e.target.value)}
-              />
-            </label>
-            <label>
-              Szerokość geograficzna{' '}
-              <input
-                type="number"
-                step="0.000001"
-                min={GRANICE_PUNKTU.latMin}
-                max={GRANICE_PUNKTU.latMax}
-                value={latTekst}
-                onChange={(e) => setLatTekst(e.target.value)}
-              />
-            </label>
-            <button type="submit" data-cel="ocen-miejsce">
-              Oceń miejsce {aktywny.toUpperCase()}
-            </button>
-          </form>
+          <details className="biznes-recznie">
+            <summary data-cel="biznes-wpisz-recznie">Wpisz ręcznie</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                postaw(Number(lonTekst), Number(latTekst))
+              }}
+            >
+              <strong>Postaw punkt {aktywny.toUpperCase()} współrzędnymi</strong>
+              <label>
+                Długość geograficzna{' '}
+                <input
+                  type="number"
+                  step="0.000001"
+                  min={GRANICE_PUNKTU.lonMin}
+                  max={GRANICE_PUNKTU.lonMax}
+                  value={lonTekst}
+                  onChange={(e) => setLonTekst(e.target.value)}
+                />
+              </label>
+              <label>
+                Szerokość geograficzna{' '}
+                <input
+                  type="number"
+                  step="0.000001"
+                  min={GRANICE_PUNKTU.latMin}
+                  max={GRANICE_PUNKTU.latMax}
+                  value={latTekst}
+                  onChange={(e) => setLatTekst(e.target.value)}
+                />
+              </label>
+              <button type="submit" data-cel="ocen-miejsce">
+                Oceń miejsce {aktywny.toUpperCase()}
+              </button>
+            </form>
+          </details>
         </aside>
       </div>
       <div className="biznes-porownanie" data-sekcja="biznes-oceny">
@@ -488,7 +497,7 @@ function Ocena({
     return (
       <section className="biznes-ocena biznes-pusta">
         <h2>Miejsce {id}</h2>
-        <p>Postaw punkt na mapie lub wpisz współrzędne.</p>
+        <p>Kliknij na mapie, żeby postawić tu punkt.</p>
       </section>
     )
   const rozbicie = ocena ? rozbicieZasiegu(ocena) : null
