@@ -1,5 +1,6 @@
-/* Ekran ładowany leniwie: stopka czeka pod ekranem, zamiast skakać, gdy treść się pojawi (CLS). */
-.tresc--ladowanie {
+/* Ekran w trakcie ładowania (także karta adresu): stopka czeka pod ekranem, zamiast skakać (CLS). */
+.tresc--ladowanie,
+#root > main.tresc {
   min-height: 100dvh;
 }
 
