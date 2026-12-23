@@ -1,3 +1,9 @@
+/* Ekran w trakcie ładowania (także karta adresu): stopka czeka pod ekranem, zamiast skakać (CLS). */
+.tresc--ladowanie,
+#root > main.tresc {
+  min-height: 100dvh;
+}
+
 /* Komunikat powłoki pod nagłówkiem (#223): link z miastem spoza rejestru. Informacja, nie błąd, więc
    tonacja ostrzeżenia z tokenów (kontrast tekstu 7a3e08 na fbebdd mierzony w przeglądarce, T061). */
 .komunikat--info {
@@ -6,7 +12,7 @@
   border-bottom: 1px solid var(--ostrzezenie);
   background: var(--ostrzezenie-tlo);
   color: var(--ostrzezenie-tekst);
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 
 @media (max-width: 1023.98px) /* bp-l */ {

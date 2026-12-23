@@ -5,7 +5,7 @@
 .tryby {
   display: inline-flex;
   border: 1px solid var(--ramka-pola);
-  border-radius: 999px;
+  border-radius: var(--promien-pelny);
   background: var(--powierzchnia);
 }
 .tryb {
@@ -13,17 +13,17 @@
   align-items: center;
   min-height: var(--cel-dotyku);
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
   color: var(--tekst-2);
   text-decoration: none;
   /* Obrys fokusu (`:focus-visible` z styles.css) nie może wylewać się poza kapsułę. */
   outline-offset: -3px;
 }
 .tryb:first-child {
-  border-radius: 999px 0 0 999px;
+  border-radius: var(--promien-pelny) 0 0 var(--promien-pelny);
 }
 .tryb:last-child {
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 var(--promien-pelny) var(--promien-pelny) 0;
 }
 .tryb + .tryb {
   border-left: 1px solid var(--ramka);

@@ -2,6 +2,8 @@
   max-width: 1000px;
   margin: 0 auto;
   padding-block: 30px 80px;
+  /* Stopka zaczyna się pod ekranem od pierwszej klatki, więc nie skacze po wczytaniu adresów (CLS). */
+  min-height: 100dvh;
 }
 .katalog h1 {
   margin: 0 0 8px;
@@ -40,13 +42,13 @@
 }
 .katalog-liczby dt {
   color: var(--tekst-2, var(--tekst-2));
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
 }
 .katalog-liczby dd {
   margin: 0;
   color: var(--akcent);
   font-family: var(--font-mono);
-  font-size: 1.6rem;
+  font-size: var(--rozmiar-xxl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -54,8 +56,8 @@
 /* Pasek narzędzi: szukaj, sortuj, filtry */
 .katalog-narzedzia {
   position: sticky;
-  /* Lepki jest sam nagłówek (pasek serwisów odjeżdża ze stroną), więc pod nim, bez przerwy. */
-  top: calc(var(--wys-naglowka) - var(--wys-paska-serwisow));
+  /* Pod lepkim nagłówkiem, bez przerwy. */
+  top: var(--wys-naglowka);
   z-index: var(--z-mapa-kontrolki);
   display: flex;
   flex-wrap: wrap;
@@ -72,22 +74,27 @@
 .katalog-pole {
   display: grid;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
   font-weight: 600;
 }
 .katalog-szukaj {
   flex: 1 1 280px;
+}
+/* Stała szerokość list wyboru: opcje dochodzą z adresami, a pasek nie może wtedy przełamać wiersza. */
+.katalog-pole select {
+  width: 190px;
+  max-width: 100%;
 }
 .katalog-szukaj input,
 .katalog-pole select {
   min-height: var(--cel-dotyku);
   padding: 8px 12px;
   border: 1px solid var(--ramka-pola);
-  border-radius: 8px;
+  border-radius: var(--promien-m);
   background: var(--powierzchnia);
   color: var(--tekst);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--rozmiar-m);
   font-weight: 400;
 }
 .katalog-szukaj input:focus-visible,
@@ -107,7 +114,7 @@
 .katalog-progi legend {
   margin-bottom: 6px;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
   font-weight: 600;
 }
 .katalog-progi button {
@@ -123,10 +130,10 @@
   margin-left: -1px;
 }
 .katalog-progi button:first-of-type {
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--promien-m) 0 0 var(--promien-m);
 }
 .katalog-progi button:last-of-type {
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--promien-m) var(--promien-m) 0;
 }
 .katalog-progi button[aria-pressed="true"] {
   position: relative;
@@ -168,7 +175,7 @@
 .katalog-ulice summary::before {
   content: "›";
   color: var(--akcent);
-  font-size: 1.3rem;
+  font-size: var(--rozmiar-xl);
   transition: transform 0.15s;
 }
 .katalog-ulice details[open] summary::before {
@@ -189,7 +196,7 @@
 }
 .katalog-nazwa small {
   color: var(--tekst-2, var(--tekst-2));
-  font-size: 0.85rem;
+  font-size: var(--rozmiar-s);
 }
 .katalog-licznik {
   display: flex;
@@ -198,7 +205,7 @@
   flex: 0 0 140px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
+  font-size: var(--rozmiar-m);
 }
 .katalog-licznik > span:last-child {
   min-width: 3.5ch;
@@ -235,7 +242,7 @@
 .katalog-adresy a {
   display: block;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--promien-s);
   color: var(--tekst);
   text-decoration: none;
 }
@@ -274,6 +281,12 @@ section > .katalog-adresy {
 @media (max-width: 639.98px) /* bp-m */ {
   .katalog-naglowek {
     padding: 20px 16px;
+  }
+  /* Stała siatka: „–” przed wczytaniem i liczby po nim zajmują tyle samo wierszy (CLS). */
+  .katalog-liczby {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
   }
   .katalog-narzedzia {
     position: static;

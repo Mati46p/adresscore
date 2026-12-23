@@ -16,12 +16,24 @@ fetch('/')
     const skrypt = document.createElement('script')
     skrypt.type = 'module'
     skrypt.src = aplikacja.getAttribute('src')
-    // Styl strony HTML (#root max 1100px) ściskałby aplikację; zdejmujemy go dopiero, gdy aplikacja się wczyta.
-    skrypt.onload = () => {
+    // Aplikacja renderuje się do nowego, pustego #root, a treść HTML zostaje na ekranie do jej
+    // pierwszej klatki. Zdjęcie stylu strony spod starej treści przesuwałoby całą stronę (CLS).
+    const stara = document.getElementById('root')
+    // Styl `#root` ze strony HTML przechodzi na starą treść jako inline, bo identyfikator dostaje nowy element.
+    const { maxWidth, margin, padding } = getComputedStyle(stara)
+    Object.assign(stara.style, { maxWidth, margin, padding })
+    stara.removeAttribute('id')
+    const nowa = document.createElement('div')
+    nowa.id = 'root'
+    stara.after(nowa)
+    new MutationObserver((_, obserwator) => {
+      obserwator.disconnect()
+      stara.remove()
+      // Styl strony HTML (#root max 1100px) ściskałby aplikację.
       for (const styl of document.head.querySelectorAll('style')) {
         if (styl.textContent.includes('#root{max-width')) styl.remove()
       }
-    }
+    }).observe(nowa, { childList: true })
     document.body.append(skrypt)
   })
   .catch((blad) =>

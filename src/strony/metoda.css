@@ -3,6 +3,8 @@
   max-width: 1080px;
   margin: 0 auto;
   padding: 32px 24px 64px;
+  /* Stopka pod ekranem od pierwszej klatki: tabela i zastrzeżenia dochodzą po wczytaniu (CLS). */
+  min-height: 100dvh;
   color: var(--tekst);
   line-height: 1.55;
 }
@@ -18,7 +20,7 @@
 }
 .met h3 {
   margin: 0 0 6px;
-  font-size: 17px;
+  font-size: var(--rozmiar-l);
 }
 .met-h3 {
   margin: 24px 0 8px;
@@ -43,11 +45,11 @@
   min-height: var(--cel-dotyku);
   padding: 0 16px;
   border: 1px solid var(--ramka);
-  border-radius: 999px;
+  border-radius: var(--promien-pelny);
   background: var(--powierzchnia);
   color: var(--tekst-2);
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 @media (hover: hover) {
   .met-spis a:hover,
@@ -61,7 +63,7 @@
   padding: 24px;
   background: var(--powierzchnia);
   border: 1px solid var(--ramka);
-  border-radius: 16px;
+  border-radius: var(--promien-l);
   scroll-margin-top: 16px;
 }
 
@@ -100,7 +102,7 @@
 .met-progi {
   border-collapse: collapse;
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 .met-progi th,
 .met-progi td {
@@ -123,7 +125,7 @@
   width: 100%;
   min-width: 900px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 .met-tabela th,
 .met-tabela td {
@@ -136,7 +138,7 @@
   position: sticky;
   top: 0;
   background: var(--powierzchnia-2);
-  font-size: 12px;
+  font-size: var(--rozmiar-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--tekst-3);
@@ -151,7 +153,7 @@
 }
 .met-id {
   display: block;
-  font-size: 12px;
+  font-size: var(--rozmiar-xs);
   font-weight: 400;
   color: var(--tekst-3);
 }
@@ -174,11 +176,11 @@
 }
 .met-liczby strong {
   display: block;
-  font-size: 16px;
+  font-size: var(--rozmiar-m);
 }
 .met-drobne {
   display: block;
-  font-size: 12px;
+  font-size: var(--rozmiar-xs);
   color: var(--tekst-3);
   white-space: nowrap;
 }
@@ -216,7 +218,7 @@
   color: var(--tekst-2);
 }
 .met-zastrzezenia {
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 
 /* Pomiar ruchu: przełącznik sprzeciwu (role="switch"). Tor ma ≥ 3:1 z tłem sekcji w obu stanach
@@ -232,11 +234,11 @@
   min-height: var(--cel-dotyku);
   padding: 6px 20px 6px 10px;
   border: 1px solid var(--ramka-pola);
-  border-radius: 999px;
+  border-radius: var(--promien-pelny);
   background: var(--powierzchnia);
   color: var(--tekst);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--rozmiar-m);
   font-weight: 600;
   cursor: pointer;
 }
@@ -245,7 +247,7 @@
   flex: none;
   width: 44px;
   height: 26px;
-  border-radius: 999px;
+  border-radius: var(--promien-pelny);
   background: var(--ramka-pola);
   transition: background-color 0.15s;
 }
@@ -293,22 +295,12 @@
   margin-top: 32px;
 }
 
-/* Link „Metoda i źródła" w nagłówku: wygląd jak aktywny krok. */
-.krok-metoda {
-  margin-left: 8px;
-}
-.krok[aria-current="page"] {
-  background: var(--akcent);
-  border-color: var(--akcent);
-  color: var(--powierzchnia);
-}
-
 @media (max-width: 1023.98px) /* bp-l */ {
   .met {
     padding: 20px 16px 48px;
   }
   .met h1 {
-    font-size: 27px;
+    font-size: var(--rozmiar-xxl);
   }
   .met-sekcja {
     padding: 16px;

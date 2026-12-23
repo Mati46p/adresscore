@@ -111,35 +111,36 @@ export function KatalogAdresow() {
   useEffect(() => {
     if (wybrana) document.title = `${wybrana.nazwa}, ${wybrana.miejscowosc} – adresy – adresscore`
   }, [wybrana])
-  if (dane.stan !== 'gotowe') {
+  const gotowe = dane.stan === 'gotowe'
+  const komunikat =
+    dane.stan === 'blad'
+      ? `Nie udało się wczytać adresów: ${dane.blad}`
+      : `Wczytuję adresy: ${miasto.nazwa}…`
+  // Strona ulicy nie zna jeszcze jej nazwy; lista ma w tym czasie szkielet poniżej, w tym samym układzie.
+  if (dane.stan !== 'gotowe' && slug) {
     return (
       <main className="tresc katalog">
         <h1>Katalog adresów</h1>
-        <div className="katalog-narzedzia">
-          <PoleMiasta biezace={miasto.slug} />
-        </div>
-        <p>
-          {dane.stan === 'blad'
-            ? `Nie udało się wczytać adresów: ${dane.blad}`
-            : `Wczytuję adresy: ${miasto.nazwa}…`}
-        </p>
+        <p role="status">{komunikat}</p>
       </main>
     )
   }
+  const adresy = dane.stan === 'gotowe' ? dane.adresy : []
+  const liczba = (n: number) => (gotowe ? n.toLocaleString('pl-PL') : '–')
   // Strony SEO (/adres/<slug>, /katalog/<ulica>) istnieją tylko dla Krakowa (FR-015). Adres z innego miasta
   // otwiera kartę w aplikacji (#/adres/<id>?mst=…), a nie nieistniejącą stronę; ulica nie ma osobnej strony.
   const wKrakowie = miasto.slug === MIASTO_DOMYSLNE
   const hrefKarty = (a: Adres) =>
     wKrakowie ? hrefAdresu(a) : hrefDla(stan, { ekran: 'okolica', wybrany: a.i })
   // Przykład z danych bieżącego miasta, nie z Krakowa: „Np. Zofii Nałkowskiej 6C, Gdańsk”.
-  const zDanych = wKrakowie ? null : przykladAdresu(dane.adresy, true)
+  const zDanych = wKrakowie || !gotowe ? null : przykladAdresu(adresy, true)
   const przyklad = wKrakowie
     ? 'Np. Grodzka 12, Kraków'
     : zDanych
       ? `Np. ${zDanych}`
       : 'Np. nazwa ulicy i numer domu'
   const q = normalizuj(zapytanie)
-  const wynikiAdresow = q && /\d/.test(q) ? szukaj(indeksDla(dane.adresy), zapytanie, 100) : []
+  const wynikiAdresow = q && /\d/.test(q) ? szukaj(indeksDla(adresy), zapytanie, 100) : []
   const miejscowosci = [...new Set(grupy.map((g) => g.miejscowosc))].sort((a, b) =>
     a.localeCompare(b, 'pl'),
   )
@@ -193,15 +194,15 @@ export function KatalogAdresow() {
         <dl className="katalog-liczby">
           <div>
             <dt>adresów</dt>
-            <dd>{dane.adresy.length.toLocaleString('pl-PL')}</dd>
+            <dd>{liczba(adresy.length)}</dd>
           </div>
           <div>
             <dt>ulic i miejscowości</dt>
-            <dd>{grupy.length.toLocaleString('pl-PL')}</dd>
+            <dd>{liczba(grupy.length)}</dd>
           </div>
           <div>
             <dt>miejscowości</dt>
-            <dd>{miejscowosci.length.toLocaleString('pl-PL')}</dd>
+            <dd>{liczba(miejscowosci.length)}</dd>
           </div>
         </dl>
       </header>
@@ -211,6 +212,7 @@ export function KatalogAdresow() {
           Szukaj ulicy lub adresu
           <input
             type="search"
+            disabled={!gotowe}
             value={zapytanie}
             onChange={(e) => {
               setZapytanie(e.currentTarget.value)
@@ -223,6 +225,7 @@ export function KatalogAdresow() {
         <label className="katalog-pole">
           Sortuj
           <select
+            disabled={!gotowe}
             value={sortowanie}
             onChange={(e) => {
               setSortowanie(e.currentTarget.value as Sortowanie)
@@ -236,10 +239,11 @@ export function KatalogAdresow() {
             ))}
           </select>
         </label>
-        {miejscowosci.length > 1 && (
+        {(!gotowe || miejscowosci.length > 1) && (
           <label className="katalog-pole">
             Miejscowość
             <select
+              disabled={!gotowe}
               value={miejscowosc}
               onChange={(e) => {
                 setFiltrMiejscowosci(e.currentTarget.value)
@@ -277,7 +281,7 @@ export function KatalogAdresow() {
           <h2>Adresy</h2>
           <ul className="katalog-adresy">
             {wynikiAdresow.map((w) => {
-              const a = dane.adresy[w.i]
+              const a = adresy[w.i]
               return a ? (
                 <li key={a.id}>
                   <LinkAdresu adres={a} href={hrefKarty(a)} />
@@ -290,8 +294,8 @@ export function KatalogAdresow() {
       <section aria-label="Ulice i miejscowości">
         <h2>Ulice i miejscowości</h2>
         <p role="status" className="katalog-status">
-          {pasujace.length.toLocaleString('pl-PL')} pozycji
-          {pasujace.length === 0 && ' – zmień wyszukiwanie albo filtry.'}
+          {gotowe ? `${pasujace.length.toLocaleString('pl-PL')} pozycji` : komunikat}
+          {gotowe && pasujace.length === 0 && ' – zmień wyszukiwanie albo filtry.'}
         </p>
         <ul className="katalog-ulice">
           {pasujace.slice(0, widoczne).map((g) => (
