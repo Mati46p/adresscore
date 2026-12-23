@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { liczba, opisAdresu } from '@/karta/adres'
+import { opisRozdzielczosci, zdanieCzynnika } from '@/karta/okolica/wyjasnienie'
+import { etykietaDlaMieszkanca, nazwaDlaMieszkanca } from '@/karta/okolica/zdaniaWarstw'
 import { PanelFiltrow } from '@/karta/panel/PanelFiltrow'
 import { etykietaKierunku } from '@/karta/panel/preferencje'
 import { Wyszukiwarka } from '@/karta/wyszukiwarka/Wyszukiwarka'
@@ -11,6 +13,7 @@ import { filtryZBudzetem } from '@/wynik/budzet'
 import { useDane } from '@/wynik/dane'
 import { ocenFiltr, opisFiltru, type TwardyFiltr } from '@/wynik/filtry'
 import { useKafleZPamieci } from '@/wynik/kafle'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
 import { miejsceAdresu } from '@/wynik/miejsceAdresu'
 import type { RozbicieWarstwy } from '@/wynik/silnik'
 import { wynikAdresu } from '@/wynik/silnik'
@@ -19,6 +22,7 @@ import { useKompaktEkranu, useOkoliceKompaktu } from '@/wynik/startKompakt'
 import { MAKS_POROWNANIE } from '@/wynik/url'
 import { useWyniki } from '@/wynik/useWyniki'
 import {
+  miejscaRankingu,
   type OkolicaPorownania,
   OSIE,
   priorytety,
@@ -26,6 +30,7 @@ import {
   RADAR_X,
   RADAR_Y,
   ranking,
+  roznice,
   warstwyPorownania,
   werdykt,
 } from './model'
@@ -37,11 +42,25 @@ const KOLORY = ['#176448', '#bc6b38', '#4b67a1', '#9a5f91', '#697a2e']
 
 const PUSTE_ADRESY: Adres[] = []
 
-const POMIAR = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 })
+/** Tyle największych różnic widać, zanim ktoś poprosi o resztę. */
+const ILE_ROZNIC = 8
 
-function opisPomiaru(w: RozbicieWarstwy | undefined): string {
+/** Fakt do komórki tabeli: nazwa warstwy stoi już w nagłówku wiersza, więc jej nie powtarzamy. */
+function faktKomorki(w: RozbicieWarstwy | undefined): string {
   if (!w || w.wartosc === null) return 'Brak danych'
-  return `${POMIAR.format(w.wartosc)}${w.meta.jednostka ? ` ${w.meta.jednostka}` : ''}`
+  const zdanie = zdanieCzynnika(w)
+  const przedrostek = `${nazwaDlaMieszkanca(w.meta.nazwa)}: `
+  return zdanie.startsWith(przedrostek) ? zdanie.slice(przedrostek.length) : zdanie
+}
+
+/** Wynik na tle w kolorze mapy; liczba stoi w środku, więc kolor nie jest jedynym nośnikiem. */
+function Plakietka({ wynik }: { wynik: number | null }) {
+  const { tlo, tekst } = kolorWyniku(wynik)
+  return (
+    <span className="porownanie-plakietka" style={{ background: tlo, color: tekst }}>
+      {liczba(wynik)}
+    </span>
+  )
 }
 
 function TabelaAtrybutow({
@@ -60,19 +79,13 @@ function TabelaAtrybutow({
   // Okolice z pliku ma tylko Kraków (jednostki SIM i miejscowości obwarzanka, D8, #223); inne miasta pokazują
   // dzielnicę albo gminę z adresu (miejsceAdresu: zapas), więc podpis wiersza mówi to, co jest w komórkach.
   const podpisOkolicy = zPlikuOkolic
-    ? 'Jednostka SIM w Krakowie, miejscowość poza nim'
+    ? 'Część miasta w Krakowie, miejscowość poza nim'
     : 'Dzielnica albo gmina adresu'
   return (
-    <section
-      className="porownanie-tabela"
-      aria-labelledby="porownanie-tabela-h"
-      data-sekcja="porownanie-tabela"
-    >
-      <h2 id="porownanie-tabela-h">Pełna tabela atrybutów</h2>
+    <>
       <p>
         Wszystkie dostępne warstwy dla porównywanych adresów. Waga 0 i warstwy informacyjne nie
-        zmieniają wyniku; brak danych nie jest zerem. Przewiń tabelę w bok, aby zobaczyć kolejne
-        adresy.
+        zmieniają wyniku; brak danych nie jest zerem.
       </p>
       <div
         className="porownanie-tabela__przewijanie"
@@ -102,9 +115,11 @@ function TabelaAtrybutow({
                 Okolica<small>{podpisOkolicy}</small>
               </th>
               {okolice.map((o) => (
-                <td key={o.id}>
+                <td key={o.id} data-adres={o.nazwa}>
                   <strong>{o.miejsce?.nazwa ?? 'Brak danych'}</strong>
-                  {o.miejsce?.opis && <small>{o.miejsce.opis}</small>}
+                  {o.miejsce?.opis && (
+                    <small>{o.miejsce.opis.replace(/^jednostka SIM[^,·]*(, | · )/, '')}</small>
+                  )}
                 </td>
               ))}
             </tr>
@@ -113,9 +128,9 @@ function TabelaAtrybutow({
                 Wynik łączny<small>Według obecnych wag</small>
               </th>
               {okolice.map((o) => (
-                <td key={o.id}>
+                <td key={o.id} data-adres={o.nazwa}>
                   <strong>
-                    {liczba(o.wynik.wynik)}
+                    <Plakietka wynik={o.wynik.wynik} />
                     {o.wynik.litera ? ` / ${o.wynik.litera}` : ''}
                   </strong>
                   <small>Dostępność danych: {Math.round(o.wynik.pewnosc * 100)}%</small>
@@ -133,15 +148,17 @@ function TabelaAtrybutow({
                 ...grupa.map((w) => (
                   <tr key={w.id}>
                     <th scope="row">
-                      {w.meta.nazwa}
-                      <small>
-                        {w.meta.zrodla.map((z) => z.nazwa).join(', ') || 'Źródło niepodane'} ·{' '}
-                        {w.meta.rozdzielczosc}
-                        {w.meta.rozmiar ? ` ${w.meta.rozmiar}` : ''}
-                        {w.meta.zrodla[0]?.dataDanych
-                          ? ` · stan ${w.meta.zrodla[0].dataDanych}`
-                          : ''}
-                      </small>
+                      {nazwaDlaMieszkanca(w.meta.nazwa)}
+                      <details className="porownanie-zrodlo">
+                        <summary>Źródło danych</summary>
+                        <small>
+                          {w.meta.zrodla.map((z) => z.nazwa).join(', ') || 'Źródło niepodane'} ·{' '}
+                          {opisRozdzielczosci(w.meta)}
+                          {w.meta.zrodla[0]?.dataDanych
+                            ? ` · stan ${w.meta.zrodla[0].dataDanych}`
+                            : ''}
+                        </small>
+                      </details>
                       <small>
                         Waga {w.wagaUzytkownika}/4 ·{' '}
                         {w.kierunek ? etykietaKierunku(w.meta, w.kierunek) : 'Bez kierunku oceny'}
@@ -151,17 +168,24 @@ function TabelaAtrybutow({
                     {okolice.map((o) => {
                       const pomiar = o.wynik.warstwy.find((x) => x.id === w.id)
                       return (
-                        <td key={o.id}>
-                          <strong>{opisPomiaru(pomiar)}</strong>
-                          {pomiar?.etykieta && <small>{pomiar.etykieta}</small>}
+                        <td key={o.id} data-adres={o.nazwa}>
+                          <strong>{faktKomorki(pomiar)}</strong>
+                          {pomiar?.etykieta && (
+                            <small>{etykietaDlaMieszkanca(pomiar.etykieta)}</small>
+                          )}
                           <small>
                             {pomiar?.liczona
                               ? pomiar.ocena === null
                                 ? 'Ocena: brak danych'
-                                : `Ocena: ${liczba(pomiar.ocena)}/100`
+                                : null
                               : pomiar?.wagaUzytkownika === 0
                                 ? 'Pominięte w wyniku (waga 0)'
                                 : 'Informacyjnie – bez wpływu na wynik'}
+                            {pomiar?.liczona && pomiar.ocena !== null && (
+                              <>
+                                Ocena: <Plakietka wynik={pomiar.ocena} /> na 100
+                              </>
+                            )}
                             {pomiar?.niedostepny ? ' · warstwa niedostępna' : ''}
                           </small>
                         </td>
@@ -190,7 +214,7 @@ function TabelaAtrybutow({
                     const pomiar = o.wynik.warstwy.find((w) => w.id === filtr.id)
                     const ocena = ocenFiltr(pomiar?.wartosc, filtr)
                     return (
-                      <td key={o.id}>
+                      <td key={o.id} data-adres={o.nazwa}>
                         <strong>
                           {ocena === 'spelnia'
                             ? 'Spełnia'
@@ -198,7 +222,7 @@ function TabelaAtrybutow({
                               ? 'Nie spełnia'
                               : 'Nie wiadomo'}
                         </strong>
-                        <small>{opisPomiaru(pomiar)}</small>
+                        <small>{faktKomorki(pomiar)}</small>
                       </td>
                     )
                   })}
@@ -208,6 +232,94 @@ function TabelaAtrybutow({
           </tbody>
         </table>
       </div>
+    </>
+  )
+}
+
+/** `details`, którego treść powstaje dopiero po otwarciu (pełna tabela ma ponad sto wierszy). */
+function PelnaTabela(props: React.ComponentProps<typeof TabelaAtrybutow>) {
+  const [otwarta, setOtwarta] = useState(false)
+  return (
+    <section
+      className="porownanie-tabela"
+      aria-labelledby="porownanie-tabela-h"
+      data-sekcja="porownanie-tabela"
+    >
+      <details onToggle={(e) => setOtwarta(e.currentTarget.open)}>
+        <summary data-cel="pelna-tabela">
+          <h2 id="porownanie-tabela-h">Pełna tabela atrybutów</h2>
+        </summary>
+        {otwarta && <TabelaAtrybutow {...props} />}
+      </details>
+    </section>
+  )
+}
+
+/** Tylko to, czym adresy się różnią: nazwa warstwy, pod nią fakt i ocena każdego adresu. */
+function Roznice({ okolice }: { okolice: readonly OkolicaPorownania[] }) {
+  const [wszystkie, setWszystkie] = useState(false)
+  const { roznice: lista, bezPorownania } = roznice(okolice)
+  const widoczne = wszystkie ? lista : lista.slice(0, ILE_ROZNIC)
+  return (
+    <section className="porownanie-roznice" aria-labelledby="porownanie-roznice-h">
+      <h2 id="porownanie-roznice-h">Czym się różnią</h2>
+      {lista.length === 0 ? (
+        <p>Nie widać istotnych różnic w warstwach, dla których dane mają co najmniej dwa adresy.</p>
+      ) : (
+        <ol>
+          {widoczne.map((r) => (
+            <li key={r.warstwa.id}>
+              <h3>{nazwaDlaMieszkanca(r.warstwa.meta.nazwa)}</h3>
+              <ul>
+                {okolice.map((o, i) => {
+                  const pomiar = o.wynik.warstwy.find((w) => w.id === r.warstwa.id)
+                  const najlepszy = r.najlepsi.includes(o.id)
+                  return (
+                    <li key={o.id} data-najlepszy={najlepszy || undefined}>
+                      <span className="porownanie-roznice__adres">
+                        <span
+                          className="porownanie-kropka"
+                          style={{ background: o.kolor ?? KOLORY[i] }}
+                        />
+                        {o.nazwa}
+                      </span>
+                      <span>{faktKomorki(pomiar)}</span>
+                      <span className="porownanie-roznice__ocena">
+                        {pomiar?.ocena !== null && pomiar?.ocena !== undefined && (
+                          <>
+                            Ocena <Plakietka wynik={pomiar.ocena} />
+                          </>
+                        )}
+                        {najlepszy && (
+                          <strong>
+                            ✓ {r.najlepsi.length > 1 ? 'Najlepiej (remis)' : 'Najlepiej'}
+                          </strong>
+                        )}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
+      {!wszystkie && lista.length > ILE_ROZNIC && (
+        <button
+          type="button"
+          className="seg porownanie-roznice__wiecej"
+          data-cel="pokaz-wszystkie-roznice"
+          onClick={() => setWszystkie(true)}
+        >
+          Pokaż wszystkie różnice ({lista.length})
+        </button>
+      )}
+      {bezPorownania > 0 && (
+        <p className="porownanie-roznice__braki">
+          Warstwy bez porównania, bo dane ma najwyżej jeden adres: {bezPorownania}. Brak danych nie
+          daje przewagi ani straty.
+        </p>
+      )}
     </section>
   )
 }
@@ -423,6 +535,84 @@ export function EkranPorownanie() {
       udostepnienie('porownanie', 'blad')
     }
   }
+  const miejsca = miejscaRankingu(aktywneOkolice)
+  /** Karta adresu: miejsce, wynik z literą, mocna strona i usuwanie. */
+  function karta(o: (typeof okolice)[number], miejsce: number | null) {
+    const najlepsza = [...o.wynik.kategorie]
+      .filter((k) => k.kategoria !== 'kontekst' && k.ocena !== null)
+      .sort((a, b) => (b.ocena ?? 0) - (a.ocena ?? 0))[0]
+    return (
+      // Linki i przyciski niosą adresy, więc mają jawne cele pomiaru: bez nich nazwa celu
+      // wyprowadzałaby się z tekstu i wpuszczała adresy do kluczy CTA.
+      <li key={o.id}>
+        <span className="porownanie-kropka" style={{ background: o.kolor }} />
+        <span className="porownanie-karta__tytul">
+          {miejsce !== null && aktywneOkolice.length > 1 && <b>{miejsce}. </b>}
+          <a href={o.href} data-cel="otworz-karte">
+            {o.nazwa}
+          </a>
+        </span>
+        <button
+          type="button"
+          data-cel="usun-z-porownania"
+          onClick={() => usunZPorownania(o.i)}
+          aria-label={`Usuń ${o.nazwa} z porównania`}
+        >
+          ×
+        </button>
+        <strong>
+          <Plakietka wynik={o.wynik.wynik} />
+          {o.wynik.litera ? ` klasa ${o.wynik.litera}` : ''}
+        </strong>
+        <span>
+          {o.wynik.wynik === null
+            ? 'Brak wyniku'
+            : `Dostępność danych: ${Math.round(o.wynik.pewnosc * 100)}%`}
+          {najlepsza && ` · Mocna strona: ${KATEGORIE[najlepsza.kategoria]}`}
+          {o.wykluczony ? ' · Wykluczony filtrem' : o.niewiadomy ? ' · Brak danych dla filtru' : ''}
+        </span>
+      </li>
+    )
+  }
+  const poleDodawania = gotowy && stan.porownanie.length < MAKS_POROWNANIE && (
+    <section
+      className="porownanie-dodaj"
+      aria-label="Dodaj adres do porównania"
+      data-sekcja="porownanie-dodaj"
+    >
+      <h2>
+        {stan.porownanie.length === 0
+          ? 'Dodaj dwa adresy, żeby je porównać'
+          : stan.porownanie.length === 1
+            ? 'Dodaj drugi adres, żeby zobaczyć różnice'
+            : 'Dodaj adres do porównania'}
+      </h2>
+      <Wyszukiwarka
+        adresy={adresyDoDodania}
+        mierz
+        wyczyscPoWyborze
+        onFokus={() => ustawPoleAktywne(true)}
+        onWybierz={(i) => {
+          if (stan.porownanie.includes(i)) {
+            ustawStatus('Ten adres jest już w porównaniu.')
+            return
+          }
+          dodajDoPorownania(i)
+          const wybrany = kandydaci.find((a) => a.i === i)
+          ustawStatus(
+            wybrany
+              ? `Dodano ${opisAdresu(wybrany)} do porównania.`
+              : 'Dodano adres do porównania.',
+          )
+        }}
+      />
+      {!pelne && poleAktywne && adresyKompakt === null && (
+        <p className="komunikat" role="status">
+          Wczytuję listę adresów…
+        </p>
+      )}
+    </section>
+  )
   return (
     <main className="porownanie-uklad">
       <aside className="porownanie-panel" aria-label="Preferencje i filtry porównania">
@@ -446,10 +636,7 @@ export function EkranPorownanie() {
         <div className="porownanie-gora" data-sekcja="porownanie-naglowek">
           <div>
             <h1>Porównaj okolice pod siebie</h1>
-            <p>
-              Wyniki dla aktualnych wag. Filtry decydują, które adresy są porównywane. Możesz
-              zestawić do {MAKS_POROWNANIE} adresów.
-            </p>
+            <p>Wyniki dla Twoich wag i filtrów, do {MAKS_POROWNANIE} adresów.</p>
           </div>
           {okolice.length > 0 && (
             <button
@@ -474,136 +661,58 @@ export function EkranPorownanie() {
             Wczytuję adresy porównania…
           </p>
         )}
-        {gotowy && stan.porownanie.length < MAKS_POROWNANIE && (
-          <section
-            className="porownanie-dodaj"
-            aria-label="Dodaj adres do porównania"
-            data-sekcja="porownanie-dodaj"
-          >
-            <h2>Dodaj adres do porównania</h2>
-            <Wyszukiwarka
-              adresy={adresyDoDodania}
-              mierz
-              wyczyscPoWyborze
-              onFokus={() => ustawPoleAktywne(true)}
-              onWybierz={(i) => {
-                if (stan.porownanie.includes(i)) {
-                  ustawStatus('Ten adres jest już w porównaniu.')
-                  return
-                }
-                dodajDoPorownania(i)
-                const wybrany = kandydaci.find((a) => a.i === i)
-                ustawStatus(
-                  wybrany
-                    ? `Dodano ${opisAdresu(wybrany)} do porównania.`
-                    : 'Dodano adres do porównania.',
-                )
-              }}
-            />
-            {!pelne && poleAktywne && adresyKompakt === null && (
-              <p className="komunikat" role="status">
-                Wczytuję listę adresów…
-              </p>
-            )}
-          </section>
-        )}
+        {stan.porownanie.length < 2 && poleDodawania}
         {stan.porownanie.length === 0 && (
           <p className="komunikat">
-            Lista jest pusta. Wyszukaj adres powyżej lub dodaj go z karty okolicy.{' '}
+            Możesz też dodać adres z jego karty.{' '}
             <a href={hrefDla(stan, { ekran: 'szukaj' })}>Wróć do mapy</a>
           </p>
         )}
         {okolice.length > 0 && (
           <>
-            {/* Linki i przyciski listy niosą adresy (tekst i aria-label), więc mają jawne cele pomiaru:
-                bez nich nazwa celu wyprowadzałaby się z tekstu i wpuszczała adresy do kluczy CTA. */}
-            <div
-              className="porownanie-lista"
-              aria-label="Wybrane adresy"
-              data-sekcja="porownanie-lista"
-            >
-              {okolice.map((o) => (
-                <div className="porownanie-adres" key={o.id}>
-                  <span className="porownanie-kropka" style={{ background: o.kolor }} />
-                  <a href={o.href} data-cel="otworz-karte">
-                    {o.nazwa}
-                  </a>
-                  {o.wykluczony ? (
-                    <span className="porownanie-adres__status">Wykluczony filtrem</span>
-                  ) : o.niewiadomy ? (
-                    <span className="porownanie-adres__status">Brak danych dla filtru</span>
-                  ) : null}
-                  <button
-                    type="button"
-                    data-cel="usun-z-porownania"
-                    onClick={() => usunZPorownania(o.i)}
-                    aria-label={`Usuń ${o.nazwa} z porównania`}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
+            {aktywneOkolice.length > 1 && (
+              <section className="porownanie-werdykt" data-sekcja="porownanie-werdykt">
+                <h2>Werdykt</h2>
+                <p>{werdykt(aktywneOkolice)}</p>
+                <small>
+                  Braki danych nie są oceną zero. Wyniki zależą od aktualnych wag i dostępnych
+                  warstw.
+                </small>
+              </section>
+            )}
+            {aktywneOkolice.length > 0 && (
+              <section
+                className="porownanie-ranking"
+                aria-label="Ranking dopasowania"
+                data-sekcja="porownanie-ranking"
+              >
+                <ol>{ranking(aktywneOkolice).map((o, n) => karta(o, miejsca[n] ?? null))}</ol>
+              </section>
+            )}
             {wykluczonych > 0 && (
-              <p className="porownanie-uwaga" role="status">
-                {wykluczonych} {wykluczonych === 1 ? 'adres nie spełnia' : 'adresy nie spełniają'}{' '}
-                twardych filtrów i {wykluczonych === 1 ? 'nie jest' : 'nie są'} uwzględniane w
-                porównaniu. Możesz je usunąć lub zmienić filtry po lewej.
-              </p>
+              <div data-sekcja="porownanie-lista">
+                <p className="porownanie-uwaga" role="status">
+                  {wykluczonych} {wykluczonych === 1 ? 'adres nie spełnia' : 'adresy nie spełniają'}{' '}
+                  twardych filtrów i {wykluczonych === 1 ? 'nie jest' : 'nie są'} uwzględniane w
+                  porównaniu. Możesz je usunąć lub zmienić filtry w preferencjach.
+                </p>
+                <div className="porownanie-ranking">
+                  <ol>{okolice.filter((o) => o.wykluczony).map((o) => karta(o, null))}</ol>
+                </div>
+              </div>
             )}
             {aktywneOkolice.length === 0 && (
               <p className="komunikat">Żaden wybrany adres nie spełnia obecnych filtrów.</p>
             )}
+            {aktywneOkolice.length > 1 && <Roznice okolice={aktywneOkolice} />}
+            {stan.porownanie.length >= 2 && poleDodawania}
             {aktywneOkolice.length > 0 && <Radar okolice={aktywneOkolice} />}
-            <TabelaAtrybutow
+            <PelnaTabela
               okolice={okolice}
               filtry={stan.filtry}
               zPlikuOkolic={okoliceAdresow !== null && okoliceAdresow !== undefined}
               wykluczone={new Set(okolice.filter((o) => o.wykluczony).map((o) => o.id))}
             />
-            {aktywneOkolice.length > 0 && (
-              <>
-                <section
-                  className="porownanie-ranking"
-                  aria-label="Ranking dopasowania"
-                  data-sekcja="porownanie-ranking"
-                >
-                  <h2>Dopasowanie do Ciebie</h2>
-                  <ol>
-                    {ranking(aktywneOkolice).map((o) => {
-                      const najlepsza = [...o.wynik.kategorie]
-                        .filter((k) => k.kategoria !== 'kontekst' && k.ocena !== null)
-                        .sort((a, b) => (b.ocena ?? 0) - (a.ocena ?? 0))[0]
-                      return (
-                        <li key={o.id}>
-                          <a href={o.href} data-cel="otworz-karte">
-                            {o.nazwa}
-                          </a>
-                          <strong>
-                            {liczba(o.wynik.wynik)}
-                            {o.wynik.litera ? ` / ${o.wynik.litera}` : ''}
-                          </strong>
-                          <span>
-                            {o.wynik.wynik === null
-                              ? 'Brak wyniku'
-                              : `Dostępność danych: ${Math.round(o.wynik.pewnosc * 100)}%`}
-                            {najlepsza && ` · Mocna strona: ${KATEGORIE[najlepsza.kategoria]}`}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                </section>
-                <section className="porownanie-werdykt" data-sekcja="porownanie-werdykt">
-                  <h2>Werdykt</h2>
-                  <p>{werdykt(aktywneOkolice)}</p>
-                  <small>
-                    Braki danych nie są oceną zero. Wyniki zależą od aktualnych wag i dostępnych
-                    warstw.
-                  </small>
-                </section>
-              </>
-            )}
           </>
         )}
       </div>

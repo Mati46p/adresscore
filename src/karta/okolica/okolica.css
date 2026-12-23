@@ -91,27 +91,18 @@
   color: var(--tekst-2);
 }
 
-/* Nagłówek wg makiety: pierścień + nazwa + akcje w jednym rzędzie (z zawijaniem),
-   drabinka A–G kompaktowo pod spodem. */
+/* Nagłówek: pierścień, nazwa ze zdaniem i mała drabinka A–G obok; kompletność i akcje pod spodem. */
 .okol-naglowek {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px;
+  gap: 12px;
+  padding: 20px 24px;
 }
 .okol-glowa {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px 24px;
   align-items: center;
-  justify-content: space-between;
-}
-.okol-tytul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  align-items: center;
-  min-width: 0;
 }
 .okol-nazwa {
   display: flex;
@@ -128,7 +119,7 @@
   font-size: 15px;
   color: var(--tekst-2);
 }
-/* Okolica z okolice.json (#185): etykieta, nazwa jednostki w osobnym stopniu, pod nią rodzaj i dzielnica. */
+/* Okolica z okolice.json (#185). */
 .okol-miejsce-etykieta {
   font-size: 12px;
   font-weight: 600;
@@ -140,74 +131,76 @@
   font-size: 17px;
   color: var(--tekst);
 }
-/* Pod nagłówkiem karty: nazwy osiedli z OSM w jednostce i uwagi o jej nazwie. */
+.okol-zdanie {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
 .okol-okolica-opis {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   font-size: 14px;
   line-height: 1.5;
   color: var(--tekst-2);
 }
-.okol-okolica-opis p {
-  margin: 0;
-}
-.okol-wynik {
+.okol-okolica-opis > summary,
+.okol-rozwin > summary {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px 40px;
   align-items: center;
-  padding-top: 16px;
-  border-top: 1px solid var(--linia);
+  min-height: var(--cel-dotyku);
+  cursor: pointer;
+  color: var(--akcent);
+  text-decoration: underline;
+}
+.okol-okolica-opis p {
+  margin: 0 0 6px;
 }
 .okol-etykieta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  width: 200px;
-  flex: none;
+  gap: 2px;
+  width: 150px;
 }
 .okol-etykieta-wiersz {
   display: flex;
   align-items: center;
-  height: 24px;
+  height: 15px;
 }
 .okol-etykieta-pasek {
   display: flex;
   align-items: center;
   height: 100%;
-  padding-left: 12px;
+  padding-left: 8px;
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: 14px;
+  font-size: 11px;
   /* Ścięty prawy koniec jak na etykiecie energetycznej. */
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
 }
 .okol-etykieta-strzalka {
   display: flex;
   align-items: center;
-  height: 28px;
-  margin-left: 6px;
-  padding: 0 8px 0 16px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0 6px 0 11px;
   background: var(--tekst);
   color: var(--powierzchnia);
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 500;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
 }
 .okol-pierscien {
   width: 120px;
   height: 120px;
   flex: none;
   border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .okol-pierscien-srodek {
-  width: 92px;
-  height: 92px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   background: var(--powierzchnia);
   display: flex;
@@ -216,7 +209,7 @@
   justify-content: center;
 }
 .okol-pierscien-wartosc {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 500;
   line-height: 1;
 }
@@ -224,17 +217,21 @@
   font-size: 12px;
   color: var(--tekst-3);
 }
+.okol-pierscien-litera {
+  font-size: 14px;
+  font-weight: 700;
+}
 .okol-pewnosc {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1 1 200px;
-  max-width: 320px;
-  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 13px;
   color: var(--tekst-2);
 }
 .okol-pewnosc-pasek {
   display: block;
+  width: 160px;
   height: 8px;
   border-radius: 4px;
   background: var(--linia);
@@ -243,7 +240,6 @@
 .okol-pewnosc-pasek > span {
   display: block;
   height: 100%;
-  background: var(--akcent);
 }
 .okol-pewnosc-proc {
   font-size: 12px;
@@ -265,6 +261,50 @@
   font-size: 14px;
   color: var(--tekst-2);
 }
+.okol-h1[data-cichy]:focus-visible {
+  outline: none;
+}
+
+/* Pasek po przewinięciu nagłówka. Gdy stoi, kotwice i fokus dostają zapas u góry. */
+.okol-lepki {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-naglowek);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 16px;
+  background: var(--powierzchnia);
+  border-bottom: 1px solid var(--ramka);
+  box-shadow: var(--cien-1);
+}
+:root:has(.okol-lepki) {
+  scroll-padding-top: 72px;
+}
+.okol-lepki-nazwa {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.okol-lepki-wynik {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.okol-lepki-przycisk {
+  flex: none;
+  min-height: var(--cel-dotyku);
+  padding: 0 16px;
+  border-radius: 10px;
+}
 
 /* Paski */
 .okol-pasek {
@@ -279,15 +319,11 @@
   display: block;
   height: 100%;
   border-radius: 5px;
+  /* Środek skali jest jasny – obrys odcina wypełnienie od toru. */
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
 }
 .okol-pasek-brak {
   background: repeating-linear-gradient(135deg, var(--brak-danych) 0 4px, #d4d8db 4px 8px);
-}
-.okol-wyp-dobry {
-  background: var(--akcent);
-}
-.okol-wyp-slaby {
-  background: var(--ostrzezenie);
 }
 .okol-lista {
   list-style: none;
@@ -358,14 +394,6 @@
 }
 
 /* Tabela warstw */
-.okol-rozbicie-glowa {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
-  padding-bottom: 8px;
-}
 .okol-przewijanie {
   overflow-x: auto;
 }
@@ -389,14 +417,6 @@
   border-top: 1px solid var(--linia);
   vertical-align: top;
 }
-.okol-tabela th:nth-child(2),
-.okol-tabela td:nth-child(2) {
-  width: 64px;
-}
-.okol-tabela th:nth-child(3),
-.okol-tabela td:nth-child(3) {
-  width: 28%;
-}
 .okol-prawo {
   text-align: right !important;
   padding-right: 0 !important;
@@ -419,6 +439,23 @@
   padding: 14px 0;
   margin: -14px 0;
 }
+.okol-zrodlo summary,
+.okol-zrodla-okolicy summary {
+  min-height: var(--cel-dotyku);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.okol-zrodlo summary::before,
+.okol-zrodla-okolicy summary::before {
+  content: "+";
+}
+.okol-zrodlo[open] summary::before,
+.okol-zrodla-okolicy[open] summary::before {
+  content: "−";
+}
 .okol-zrodlo {
   display: block;
   margin-top: 4px;
@@ -437,15 +474,6 @@
   display: inline-block;
   margin-top: 2px;
 }
-.okol-ocena {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.okol-ocena .okol-pasek {
-  flex: 1;
-}
-
 /* Na co dzień */
 .okol-codzien {
   display: flex;
@@ -479,48 +507,52 @@
   color: var(--tekst-3);
 }
 
-/* Telefon: pierścień, nazwa i drabinka mieszczą się w pierwszym ekranie (390×844). */
+/* Telefon: pierścień obok nazwy, zdanie i drabinka pod spodem, wszystko na pierwszym ekranie (390×844). */
 @media (max-width: 1023.98px) /* bp-l */ {
   .okol-naglowek {
     padding: 16px;
-    gap: 14px;
   }
-  .okol-tytul {
-    flex-wrap: nowrap;
-    gap: 14px;
+  .okol-glowa {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+  .okol-nazwa {
+    display: contents;
   }
   .okol-h1 {
-    font-size: 24px;
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 22px;
     overflow-wrap: anywhere;
   }
-  .okol-wynik {
-    flex-wrap: nowrap;
-    gap: 14px;
-    padding-top: 12px;
-    align-items: flex-start;
-  }
+  .okol-miejsce,
+  .okol-zdanie,
   .okol-etykieta {
-    width: 46%;
-    min-width: 0;
-  }
-  .okol-etykieta-wiersz {
-    height: 22px;
+    grid-column: 1 / -1;
   }
   .okol-pierscien {
-    width: 88px;
-    height: 88px;
+    grid-column: 1;
+    grid-row: 1;
+    width: 96px;
+    height: 96px;
   }
   .okol-pierscien-srodek {
-    width: 68px;
-    height: 68px;
+    width: 76px;
+    height: 76px;
   }
   .okol-pierscien-wartosc {
-    font-size: 26px;
+    font-size: 24px;
   }
-  .okol-pewnosc {
-    flex: 1 1 0;
-    min-width: 0;
-    font-size: 13px;
+  .okol-pierscien-podpis {
+    font-size: 11px;
+  }
+  .okol-pierscien-litera {
+    font-size: 12px;
+  }
+  .okol-lepki {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 12px;
   }
   .okol-kat {
     grid-template-columns: minmax(0, 1fr) 90px 56px;
@@ -529,6 +561,12 @@
   }
   .okol-dwie {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .okol-wplyw > summary {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .okol-wplyw-fakt {
+    grid-column: 1 / -1;
   }
 }
 
@@ -600,47 +638,109 @@
   margin-right: 8px;
   border-radius: 50%;
 }
+.okol-jak-tabela {
+  min-width: 0;
+}
 .okol-jak-tabela th[scope="row"] {
   text-align: left;
-  font-weight: 500;
-}
-.okol-jak-warstwy td {
-  padding-top: 0;
   font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--tekst);
 }
-.okol-jak-warstwy summary {
-  cursor: pointer;
-  min-height: var(--cel-dotyku);
-  color: var(--tekst-2);
+@media (max-width: 1023.98px) /* bp-l */ {
+  .okol-jak-tabela th,
+  .okol-jak-tabela td {
+    padding-right: 6px;
+    font-size: 12px;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  .okol-jak-tabela th[scope="row"] {
+    font-size: 13px;
+  }
+  .okol-jak-tabela .okol-prawo {
+    width: auto;
+  }
+  .okol-jak-tabela .okol-jak-kropka {
+    display: none;
+  }
 }
-.okol-jak-warstwy ul,
-.okol-jak-pominiete {
+/* Rozbicie na warstwy: wiersz = fakt, ocena, wpływ. */
+.okol-jak {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Skok z nagłówka: pasek pojawia się w trakcie przewijania, więc zapas musi być na celu. */
+  scroll-margin-top: 72px;
+}
+.okol-jak .okol-h3 {
+  margin-bottom: 6px;
+}
+.okol-wplywy {
   list-style: none;
   margin: 8px 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
-.okol-jak-warstwy li,
-.okol-jak-pominiete li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+.okol-wplywy > li {
+  border-top: 1px solid var(--linia);
 }
-.okol-jak-link {
-  display: inline-block;
-  margin-top: 8px;
-  color: var(--akcent);
-  text-decoration: underline;
+.okol-wplyw > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 88px;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: var(--cel-dotyku);
+  padding: 6px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.okol-wplyw > summary::-webkit-details-marker {
+  display: none;
+}
+.okol-wplyw-fakt {
+  font-size: 15px;
+}
+.okol-wplyw-fakt::before {
+  content: "+ ";
+  color: var(--tekst-3);
+}
+.okol-wplyw[open] .okol-wplyw-fakt::before {
+  content: "− ";
+}
+.okol-wplyw-ocena {
+  justify-self: start;
+  min-width: 2.4em;
+  padding: 2px 8px;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.okol-wplyw-punkty {
+  justify-self: end;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.okol-wplyw-brak {
+  font-size: 13px;
+  color: var(--tekst-3);
+}
+.okol-wplyw-szczegoly {
+  padding: 0 0 12px;
+}
+.okol-wplyw-szczegoly > strong,
+.okol-wplyw-szczegoly > span {
+  display: block;
+}
+.okol-bez-danych {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef0f1;
 }
 .okol-jak-przelacznik {
   min-height: 44px;
   padding: 0 14px;
-}
-@media (hover: hover) {
-  .okol-jak-warstwy summary:hover,
-  .okol-jak-link:hover {
-    color: var(--tekst);
-  }
 }

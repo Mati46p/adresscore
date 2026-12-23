@@ -96,7 +96,7 @@ describe('policzWynikiMapy', () => {
     assert.equal(w.heksy.get('h3'), 30)
     assert.equal(w.liczbaAdresow, 60)
     assert.equal(w.wykluczoneHeksy.size, 0)
-    assert.equal(w.podpis, 'Wynik tej okolicy')
+    assert.equal(w.podpis, 'Wynik okolicy')
     assert.equal(w.brakWarstwy, false)
     assert.equal(w.filtryGotowe, true)
   })

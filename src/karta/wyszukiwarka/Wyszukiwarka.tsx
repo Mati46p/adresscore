@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { produktowe } from '@/pomiar/pomiar.ts'
 import { useMiasto } from '@/wynik/miastoDanych'
+import { podpisDlaMieszkanca } from '@/wynik/miejsceAdresu'
 import type { Adres } from '../../kontrakty/index.ts'
 import { MIASTO_DOMYSLNE } from '../../kontrakty/miasta.ts'
 import type { PlikOkolic } from '../../kontrakty/okolice.ts'
@@ -22,6 +23,8 @@ interface Props {
   /** Adresy do przeszukania (z `onWybierz`). Bez nich pole szuka tylko okolic. */
   adresy?: Adres[]
   onWybierz?: (i: number) => void
+  /** Adresy jeszcze dochodzą: pole działa, mówi to wprost, a podpowiedzi pojawią się same. */
+  wczytywanie?: boolean
   wyczyscPoWyborze?: boolean
   /**
    * Okolice z `okolice.json` (z `onWybierzOkolice`, #185): nazwa jednostki SIM, osiedla z OSM albo
@@ -47,6 +50,7 @@ interface Props {
 export function Wyszukiwarka({
   adresy,
   onWybierz,
+  wczytywanie = false,
   wyczyscPoWyborze = false,
   okolice,
   onWybierzOkolice,
@@ -79,7 +83,7 @@ export function Wyszukiwarka({
   const zatwierdzone = useRef<string | null>(null)
 
   // Źródło, którego pole nie szuka, nie buduje indeksu (indeks adresów to ok. sekundy przy pierwszym zapytaniu).
-  const szukaAdresow = Boolean(adresy && onWybierz)
+  const szukaAdresow = Boolean((adresy || wczytywanie) && onWybierz)
   const szukaOkolic = Boolean(okolice && onWybierzOkolice)
   const gotowe = tekst.trim().length >= MIN_ZNAKOW
   const wyniki = gotowe
@@ -89,7 +93,8 @@ export function Wyszukiwarka({
       })
     : []
   const pokazListe = otwarta && wyniki.length > 0
-  const brak = otwarta && gotowe && wyniki.length === 0
+  const brak = otwarta && gotowe && wyniki.length === 0 && !wczytywanie
+  const czeka = otwarta && wczytywanie
   const opisListy = szukaAdresow
     ? szukaOkolic
       ? 'Podpowiedzi adresów i okolic'
@@ -118,7 +123,8 @@ export function Wyszukiwarka({
     wynikow: number,
     rodzajPodpowiedzi: Podpowiedz['rodzaj'] | undefined,
   ) {
-    if (!mierz) return
+    // Bez adresów „zero wyników” byłoby nieprawdą o zapytaniu.
+    if (!mierz || wczytywanie) return
     const klucz = kluczWyszukania(zapytanie)
     if (zatwierdzone.current === klucz) return
     zatwierdzone.current = klucz
@@ -131,13 +137,13 @@ export function Wyszukiwarka({
   const liczbaWynikow = wyniki.length
   const rodzajPierwszej = wyniki[0]?.rodzaj
   useEffect(() => {
-    if (!mierz || !czyBezczynnoscZatwierdza(tekst)) return
+    if (!mierz || wczytywanie || !czyBezczynnoscZatwierdza(tekst)) return
     const uchwyt = window.setTimeout(
       () => zglosWyszukanie(tekst, liczbaWynikow, rodzajPierwszej),
       BEZCZYNNOSC_MS,
     )
     return () => window.clearTimeout(uchwyt)
-  }, [mierz, tekst, liczbaWynikow, rodzajPierwszej])
+  }, [mierz, wczytywanie, tekst, liczbaWynikow, rodzajPierwszej])
 
   function wybierz(k: number) {
     const w = wyniki[k]
@@ -238,12 +244,18 @@ export function Wyszukiwarka({
               onClick={() => wybierz(k)}
             >
               <span className="wysz-tytul">{w.tytul}</span>
-              <span className="wysz-opis">{spojnyOpis(w.opis)}</span>
+              <span className="wysz-opis">{spojnyOpis(podpisDlaMieszkanca(w.opis))}</span>
             </li>
           ))}
       </ul>
-      <p className="wysz-status" role="status" data-ukryty={!brak}>
-        {brak ? komunikatBraku : pokazListe ? `Podpowiedzi: ${wyniki.length}` : ''}
+      <p className="wysz-status" role="status" data-ukryty={!brak && !czeka}>
+        {czeka
+          ? 'Wczytuję adresy…'
+          : brak
+            ? komunikatBraku
+            : pokazListe
+              ? `Podpowiedzi: ${wyniki.length}`
+              : ''}
       </p>
     </div>
   )

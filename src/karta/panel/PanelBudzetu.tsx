@@ -62,8 +62,8 @@ export function PanelBudzetu() {
       </label>
       <p className="panel-uwaga">
         Maks. {Math.round(b.kwota / b.metraz).toLocaleString('pl-PL')} zł/m² – mediana cen
-        transakcyjnych z Rejestru Cen Nieruchomości (heks), bez ogłoszeń. Heks bez transakcji
-        zostaje na mapie jako „brak danych”.
+        transakcyjnych z Rejestru Cen Nieruchomości w najbliższej okolicy, bez ogłoszeń. Okolica bez
+        transakcji zostaje na mapie jako „brak danych”.
       </p>
       {wlaczony && wyniki && (
         <p className="panel-uwaga" role="status">

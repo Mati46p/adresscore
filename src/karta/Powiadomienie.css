@@ -1,0 +1,51 @@
+/* Pasek nad mapą i nad arkuszem (`--arkusz-odstep`). `fixed` poza sekcją mapy: ta na telefonie tworzy
+   własny kontekst warstw, w którym żaden z-index nie wyszedłby nad arkusz. Przy arkuszu rozwiniętym na
+   cały ekran pasek zatrzymuje się pod nagłówkiem strony. */
+.powiadomienie-region {
+  position: fixed;
+  z-index: var(--z-toast);
+  bottom: min(calc(var(--arkusz-odstep, 0px) + 72px), calc(100dvh - var(--wys-naglowka) - 72px));
+  left: calc(400px + (100% - 400px) / 2);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--odstep-3));
+  transform: translateX(-50%);
+}
+.powiadomienie {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-3);
+  min-height: var(--cel-dotyku);
+  padding: 0 0 0 var(--odstep-4);
+  border-radius: var(--promien);
+  background: var(--tekst);
+  box-shadow: var(--cien-2);
+  color: var(--powierzchnia);
+  font-size: var(--rozmiar-s);
+}
+.powiadomienie__tekst {
+  padding: var(--odstep-2) var(--odstep-4) var(--odstep-2) 0;
+}
+.powiadomienie__cofnij {
+  flex: none;
+  min-width: var(--cel-dotyku);
+  min-height: var(--cel-dotyku);
+  margin-left: calc(-1 * var(--odstep-4));
+  padding: 0 var(--odstep-4);
+  border: 0;
+  border-radius: var(--promien);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.powiadomienie__cofnij:focus-visible {
+  outline: 2px solid var(--powierzchnia);
+  outline-offset: -4px;
+}
+@media (max-width: 1023.98px) /* bp-l */ {
+  .powiadomienie-region {
+    left: 50%;
+  }
+}

@@ -1,12 +1,4 @@
-import {
-  type CSSProperties,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { type CSSProperties, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react'
 import { PoleOpiszSiebie } from '@/ai/PoleOpiszSiebie'
 import {
   type Adres,
@@ -16,7 +8,7 @@ import {
   type WskaznikMeta,
 } from '@/kontrakty'
 import { MEDIA_ARKUSZA } from '@/lib/punktyLamania'
-import { kadrZapasowyMiasta, WIDOK_MIAST } from '@/mapa/lot'
+import { kadrZapasowyMiasta, ramkaPunktow, WIDOK_MIAST } from '@/mapa/lot'
 import { type OkolicaNaMapie, okolicaNaMapie } from '@/mapa/okolica/granice'
 import { wczytajGraniceOkolic } from '@/mapa/okolica/wczytajGranice'
 import { ZOOM_PODPISU_MIASTA } from '@/mapa/tlo'
@@ -25,11 +17,11 @@ import {
   adresyZPamieci,
   adresZPunktu,
   kafelPunktu,
-  przypnijAdresy,
   useAdresKompakt,
   useAdresyKompakt,
   wczytajKafel,
 } from '@/wynik/kafle'
+import { useKafelWybranego } from '@/wynik/kartaKompakt'
 import { useMiasto, useTylkoKrakow } from '@/wynik/miastoDanych'
 import { miejsceAdresu, miejsceOkolicy } from '@/wynik/miejsceAdresu'
 import { BIZNESY, PERSONY, TRYBY, warstwyBiznesu } from '@/wynik/persony'
@@ -47,6 +39,7 @@ import {
   ustawWarstwe,
   usunZPorownania,
   wybierzAdres,
+  wyczyscPorownanie,
 } from '@/wynik/stan'
 import {
   metaWarstw,
@@ -63,7 +56,7 @@ import { useWynikiMapy } from '@/wynik/useWynikiMapy'
 import { opisAdresu } from './adres'
 import { ArkuszDolny, type StanArkusza } from './arkusz/ArkuszDolny'
 import { Zakladki } from './arkusz/Zakladki'
-import { MiniKarta } from './MiniKarta'
+import { CzynnikiMiniKarty, MiniKarta } from './MiniKarta'
 import {
   biernikMiasta,
   decyzjaKamery,
@@ -75,11 +68,14 @@ import {
 import type { WybranaOkolica } from './okolicaWybrana'
 import { PasekOkolicy } from './PasekOkolicy'
 import { StopkaPrawna } from './PasekSerwisow'
+import { Powiadomienie, type TrescPowiadomienia } from './Powiadomienie'
 import { PanelBudzetu } from './panel/PanelBudzetu'
 import { PanelDojazdu } from './panel/PanelDojazdu'
 import { PanelFiltrow } from './panel/PanelFiltrow'
+import { useAdresyWyszukiwarki } from './porownanie/useKompaktPorownania'
 import { Ranking } from './Ranking'
 import { WyborMiasta } from './WyborMiasta'
+import { WyborWarstwyMapy } from './WyborWarstwyMapy'
 import { adresWKliknietymHeksie } from './wyszukiwarka/heks'
 import type { WynikOkolicy } from './wyszukiwarka/szukajOkolic'
 import { Wyszukiwarka } from './wyszukiwarka/Wyszukiwarka'
@@ -154,8 +150,16 @@ export function EkranSzukaj() {
   const wybrany = useStan((s) => s.wybrany)
   const porownanie = useStan((s) => s.porownanie)
   const kierunki = useStan((s) => s.kierunki)
-  const [komunikatHeksow, setKomunikatHeksow] = useState('')
-  const [warstwyRozwiniete, setWarstwyRozwiniete] = useState(false)
+  const [powiadomienie, setPowiadomienie] = useState<TrescPowiadomienia | null>(null)
+  const numerPowiadomienia = useRef(0)
+  // Pole szuka adresów dopiero po pierwszym fokusie: lista adresów to kilka MB (#247).
+  const [poleAktywne, setPoleAktywne] = useState(false)
+  // Adres wybrany z pola, do którego kamera ma polecieć, gdy dojdą jego współrzędne (z kafla).
+  const [doLotu, setDoLotu] = useState<number | null>(null)
+  // Ponowny wybór tego samego adresu otwiera zamkniętą mini-kartę.
+  const [numerWyboru, setNumerWyboru] = useState(0)
+  // Podpowiedź o klikaniu mapy znika na dobre po pierwszym wyborze.
+  const [bylWybor, setBylWybor] = useState(false)
   // Poniżej bp-l zamiast lewego panelu jest dolny arkusz nad mapą na cały ekran. Jedno drzewo na oba układy:
   // mapa ma stały klucz, więc zmiana szerokości okna jej nie montuje od nowa.
   const jestArkusz = useSyncExternalStore(subskrybujUklad, czyUkladArkusza, () => false)
@@ -184,7 +188,9 @@ export function EkranSzukaj() {
     setMiastoEkranu(miasto.slug)
     setOkolica(null)
     setKomunikatOkolicy('')
-    setKomunikatHeksow('')
+    setPowiadomienie(null)
+    setDoLotu(null)
+    setPoleAktywne(false)
     setPropozycja(null)
     setCel((c) => (c?.miasto === miasto.slug ? c : null))
   }
@@ -200,10 +206,12 @@ export function EkranSzukaj() {
   const okolice = dane.stan === 'gotowe' ? dane.okolice : okoliceKompakt
   const adresKompakt = useAdresKompakt(wybrany)
   const adresyKompakt = useAdresyKompakt(porownanie)
-  // Kafle wybranego adresu i porównania zostają w pamięci (LRU ich nie wyrzuca).
-  useEffect(() => {
-    przypnijAdresy(wybrany === null ? porownanie : [wybrany, ...porownanie])
-  }, [wybrany, porownanie])
+  // Kafel wybranego adresu (wybór z pola, link) dochodzi sam, a kafle wybranego i porównania zostają
+  // w pamięci (LRU ich nie wyrzuca).
+  useKafelWybranego(wybrany)
+  const adresyKompaktPola = useAdresyWyszukiwarki(hk, !pelne && poleAktywne)
+  const adresyPola = dane.stan === 'gotowe' ? dane.adresy : (adresyKompaktPola ?? undefined)
+  if (!bylWybor && wybrany !== null) setBylWybor(true)
   const rozbicieKompakt = useWynikAdresu(pelne ? null : wybrany)
   const wykluczenieKompakt = useWykluczenieAdresuKompakt(pelne ? null : wybrany)
   const numerKliku = useRef(0)
@@ -219,6 +227,17 @@ export function EkranSzukaj() {
         ? dane.adresy[wybrany]
         : undefined
       : (adresKompakt ?? undefined)
+  if (doLotu !== null && adres?.i === doLotu) {
+    setDoLotu(null)
+    // Mały kadr wokół punktu, tym samym kanałem co okolica i miasto (bez obrysu).
+    const ramka = ramkaPunktow([[adres.lon, adres.lat]], 0.001, 0.0007)
+    if (ramka) {
+      setCel({
+        miasto: miasto.slug,
+        naMapie: { id: `adres:${adres.i}`, granice: ramka, obrys: null },
+      })
+    }
+  }
   const wybraneAdresy: Adres[] =
     dane.stan === 'gotowe'
       ? porownanie.flatMap((i) => {
@@ -344,13 +363,64 @@ export function EkranSzukaj() {
     }
   }
 
-  /** Skutek kliku w heks bieżącego miasta, gdy znamy już adres z tego heksu (z pełnych danych albo z kafla). */
-  function zastosujKlik(kandydat: { h3: string; adres: Adres | null }) {
-    if (!kandydat.adres) {
-      setKomunikatHeksow('W tym heksie nie ma adresu. Wybierz inny heks.')
+  function powiadom(tekst: string, cofnij?: () => void) {
+    setPowiadomienie({ id: ++numerPowiadomienia.current, tekst, ...(cofnij ? { cofnij } : {}) })
+  }
+
+  function zamknijPowiadomienie() {
+    setPowiadomienie(null)
+  }
+
+  /** Dodaje albo usuwa adres z porównania i daje „Cofnij”, które przywraca go na to samo miejsce. */
+  function przelaczWPorownaniu(i: number, nazwa: string) {
+    const miejsce = pobierzStan().porownanie.indexOf(i)
+    if (miejsce < 0) {
+      if (pobierzStan().porownanie.length >= MAKS_POROWNANIE) return
+      dodajDoPorownania(i)
+      powiadom(`Dodano do porównania: ${nazwa}`, () => usunZPorownania(i))
       return
     }
-    // Stan z chwili wykonania (kafel mógł przyjść po kilku klikach): porównanie czytamy na świeżo.
+    usunZPorownania(i)
+    powiadom(`Usunięto z porównania: ${nazwa}`, () => {
+      const lista = [...pobierzStan().porownanie]
+      if (lista.includes(i)) return
+      lista.splice(miejsce, 0, i)
+      // Stan zna tylko dopisywanie na końcu: kolejność odtwarzamy od zera.
+      wyczyscPorownanie()
+      for (const x of lista) dodajDoPorownania(x)
+    })
+  }
+
+  /** Wybór adresu z pola: mini-karta, przelot kamery, a na telefonie arkusz do połowy. */
+  function wybierzAdresZPola(i: number) {
+    // Nowszy wybór wyprzedza okolicę i klik, które jeszcze czekają na plik.
+    wyborOkolicy.current++
+    numerKliku.current++
+    setOkolica(null)
+    setKomunikatOkolicy('')
+    setCel(null)
+    setPowiadomienie(null)
+    wybierzAdres(i)
+    setDoLotu(i)
+    setNumerWyboru((n) => n + 1)
+    if (jestArkusz) {
+      // Klawiatura ekranowa zasłoniłaby wynik.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setStanArkusza('polowa')
+    }
+  }
+
+  /**
+   * Skutek kliku w mapę bieżącego miasta, gdy znamy już adres z tego miejsca (z pełnych danych albo z
+   * kafla). Klik tylko wybiera adres – porównanie zmieniają wyłącznie przyciski.
+   */
+  function zastosujKlik(kandydat: { h3: string; adres: Adres | null }) {
+    if (!kandydat.adres) {
+      powiadom('W tym miejscu nie ma adresu. Kliknij bliżej zabudowy.')
+      return
+    }
+    // Stan z chwili wykonania (kafel mógł przyjść po kilku klikach). Gdy w tym miejscu jest już adres
+    // z porównania, pokazujemy właśnie jego, a nie sąsiada.
     const porownanieTeraz = pobierzStan().porownanie
     const wybraneTeraz =
       dane.stan === 'gotowe'
@@ -360,20 +430,12 @@ export function EkranSzukaj() {
           })
         : adresyZPamieci(porownanieTeraz)
     const juzWybrany = wybraneTeraz.find((a) => a.h3 === kandydat.h3)
+    setPowiadomienie(null)
+    setDoLotu(null)
+    setNumerWyboru((n) => n + 1)
     wybierzAdres(juzWybrany?.i ?? kandydat.adres.i)
     // Arkusz pokazuje adres od razu; fokus zostaje, ogłoszenie idzie przez regiony status.
     if (jestArkusz) setStanArkusza('polowa')
-    if (juzWybrany) {
-      usunZPorownania(juzWybrany.i)
-      setKomunikatHeksow('Usunięto heks z porównania.')
-      return
-    }
-    if (porownanieTeraz.length >= MAKS_POROWNANIE) {
-      setKomunikatHeksow('Możesz porównać maksymalnie 5 heksów. Usuń jeden z listy.')
-      return
-    }
-    dodajDoPorownania(kandydat.adres.i)
-    setKomunikatHeksow('Dodano heks do porównania.')
   }
 
   /**
@@ -385,7 +447,7 @@ export function EkranSzukaj() {
     const numer = ++numerKliku.current
     const wpis = kafelPunktu(hk.indeks, lon, lat)
     if (!wpis) {
-      setKomunikatHeksow('W tym heksie nie ma adresu. Wybierz inny heks.')
+      powiadom('W tym miejscu nie ma adresu. Kliknij bliżej zabudowy.')
       return
     }
     try {
@@ -396,7 +458,7 @@ export function EkranSzukaj() {
     } catch (e) {
       console.warn('Kafel adresów niedostępny', e)
       if (numer === numerKliku.current) {
-        setKomunikatHeksow('Nie udało się wczytać adresów tego heksu. Spróbuj jeszcze raz.')
+        powiadom('Nie udało się wczytać adresów w tym miejscu. Spróbuj jeszcze raz.')
       }
     }
   }
@@ -465,40 +527,31 @@ export function EkranSzukaj() {
         .join(' · ')
     : ''
 
-  // Pole nazwy okolicy z komunikatami: w arkuszu stoi w nagłówku (widoczne także po zwinięciu), na desktopie nad zakładkami.
-  const poleOkolicy = (
+  // Jedno pole na adres, ulicę albo okolicę (decyzja właściciela z 2026-12-23; zastępuje „tylko okolice”
+  // z commita 80c7aad). W arkuszu stoi w nagłówku (widoczne także po zwinięciu), na desktopie nad
+  // zakładkami. Jest w drzewie od początku, więc doładowanie danych nie kasuje wpisanego tekstu.
+  // Okolice (jednostki SIM, miejscowości) ma tylko Kraków (D8), adresy – każde miasto.
+  const poleSzukania = (
     <div className="szukaj-wyszukaj" data-sekcja="wyszukiwarka">
-      {(dane.stan === 'gotowe' && dane.okolice) ||
-      (dane.stan !== 'gotowe' && hk.stan === 'gotowe' && !wInnymMiescie) ? (
-        // Pole szuka okolic, nie adresów: na Szukaj oglądamy mapę (decyzja właściciela, commit 80c7aad),
-        // a adresy są w Katalogu adresów. Włączenie adresów to prop `adresy` + `onWybierz`.
-        // Bez pełnych danych `okolice.json` (nazwy okolic) pobiera dopiero fokus w polu, jak granice.
-        <Wyszukiwarka
-          okolice={okolice}
-          onWybierzOkolice={(w) => void wybierzOkolice(w)}
-          onFokus={() => {
-            setOkolicaAktywna(true)
-            void wczytajGraniceOkolic()
-          }}
-          etykieta="Nazwa okolicy"
-          placeholder="np. Ruczaj, Rakowice, Kurdwanów"
-          mierz
-        />
-      ) : dane.stan !== 'gotowe' && hk.stan === 'gotowe' && wInnymMiescie ? (
-        <p className="szukaj-okolica-komunikat">
-          Wyszukiwanie okolic na razie tylko w Krakowie. Kliknij mapę, żeby wybrać adres.
-        </p>
-      ) : dane.stan === 'ladowanie' ? (
-        <p className="etykieta-sekcji">{wInnymMiescie ? 'Wczytuję dane…' : 'Wczytuję okolice…'}</p>
-      ) : dane.stan === 'gotowe' && wInnymMiescie ? (
-        // Okolice (jednostki SIM, miejscowości) ma tylko Kraków (D8): zamiast pustego pola komunikat.
-        <p className="szukaj-okolica-komunikat">
-          Wyszukiwanie okolic na razie tylko w Krakowie. Kliknij mapę, żeby wybrać adres.
-        </p>
-      ) : null}
-      {okolicaAktywna && !okolice && dane.stan !== 'gotowe' && hk.stan === 'gotowe' && (
-        <p className="szukaj-okolica-komunikat">Wczytuję okolice…</p>
-      )}
+      <Wyszukiwarka
+        key={miasto.slug}
+        adresy={adresyPola}
+        onWybierz={wybierzAdresZPola}
+        wczytywanie={!adresyPola && dane.stan !== 'blad'}
+        okolice={wInnymMiescie ? null : okolice}
+        onWybierzOkolice={(w) => void wybierzOkolice(w)}
+        onFokus={() => {
+          setPoleAktywne(true)
+          if (wInnymMiescie) return
+          setOkolicaAktywna(true)
+          void wczytajGraniceOkolic()
+        }}
+        etykieta="Adres, ulica albo okolica"
+        // W innym mieście przykład bierze się z jego adresów (bez okolicy).
+        {...(wInnymMiescie ? {} : { placeholder: 'np. Grodzka 52 albo Ruczaj' })}
+        mierz
+      />
+      {doLotu !== null && <p className="szukaj-okolica-komunikat">Wczytuję wynik adresu…</p>}
       {komunikatOkolicy && <p className="szukaj-okolica-komunikat">{komunikatOkolicy}</p>}
       {okolica && <PasekOkolicy okolica={okolica} onZamknij={wyczyscOkolice} />}
       {/* Stały region: czytnik ogłasza zmianę tekstu, a nie samo pojawienie się paska z treścią. */}
@@ -510,8 +563,8 @@ export function EkranSzukaj() {
 
   const filtryPanel = (
     <div className="szukaj-filtry" role="group" aria-label="Filtry" data-sekcja="szukaj-filtry">
-      <PoleOpiszSiebie />
       <PanelFiltrow />
+      <PoleOpiszSiebie />
       <PanelBudzetu />
       <PanelDojazdu />
       <WyborMiasta
@@ -529,15 +582,15 @@ export function EkranSzukaj() {
   // Wybrane heksy jako lista chipów z × (cel 44 px): w arkuszu i w panelu, nie w pływającej pigułce.
   const listaPorownania =
     wybraneAdresy.length > 0 ? (
-      <section className="porownanie-lista" aria-label="Wybrane heksy do porównania">
+      <section className="porownanie-lista" aria-label="Wybrane adresy do porównania">
         {wybraneAdresy.map((a) => (
           <span className="heksy-pasek__chip" data-aktywny={a.i === wybrany || undefined} key={a.i}>
-            <span title={`${opisAdresu(a)} · heks ${a.h3}`}>{opisAdresu(a)}</span>
+            <span title={opisAdresu(a)}>{opisAdresu(a)}</span>
             <button
               type="button"
               data-cel="usun-z-porownania"
-              aria-label={`Usuń heks ${opisAdresu(a)} z porównania`}
-              onClick={() => usunZPorownania(a.i)}
+              aria-label={`Usuń ${opisAdresu(a)} z porównania`}
+              onClick={() => przelaczWPorownaniu(a.i, opisAdresu(a))}
             >
               ×
             </button>
@@ -566,63 +619,35 @@ export function EkranSzukaj() {
 
   const paskiWarstw = (
     <div role="group" aria-label="Co pokazuje mapa" className="pasek-warstw">
-      {/* Wszystkie przyciski warstw mają jeden cel pomiaru: to jedna czynność (zmiana warstwy),
-          a nazwa warstwy jest zmienna, więc nie może trafić do klucza. */}
-      <button
-        type="button"
-        className="seg"
-        data-cel="zmien-warstwe"
-        aria-pressed={warstwa === 'wynik'}
-        onClick={() => ustawWarstwe('wynik')}
-      >
-        Wynik tej okolicy
-      </button>
+      <WyborWarstwyMapy
+        wybrana={warstwa}
+        podpis={podpis}
+        warstwy={warstwy.map((w) => w.meta)}
+        onWybierz={ustawWarstwe}
+      />
       {/* Wybrana warstwa, której bieżące miasto nie ma (wybrano ją w innym): mapa pokazuje to miasto w
-          szrafurze, a pasek nie ma jej przycisku – ten znacznik mówi, co jest włączone i dlaczego szaro. */}
+          szrafurze – ten znacznik mówi, dlaczego jest szaro. */}
       {brakWarstwy && (
         <span className="pasek-warstw__brak" role="status">
           {podpis}: brak danych {miasto.wMiescie}
         </span>
       )}
-      {warstwy
-        .filter((w) => warstwyRozwiniete || warstwa === w.meta.id)
-        .map((w) => (
-          <button
-            key={w.meta.id}
-            type="button"
-            className="seg"
-            data-cel="zmien-warstwe"
-            aria-pressed={warstwa === w.meta.id}
-            onClick={() => ustawWarstwe(w.meta.id)}
-          >
-            {w.meta.nazwa}
-          </button>
-        ))}
-      {warstwy.length > 0 && (
-        <button
-          type="button"
-          className="seg pasek-warstw__wiecej"
-          data-cel="rozwin-warstwy"
-          aria-expanded={warstwyRozwiniete}
-          onClick={() => setWarstwyRozwiniete(!warstwyRozwiniete)}
-        >
-          {warstwyRozwiniete ? 'Zwiń warstwy ▴' : `Inne warstwy (${warstwy.length}) ▾`}
-        </button>
-      )}
     </div>
   )
 
+  const nazwaAdresu = adres ? `${adres.ulica ?? adres.miejscowosc} ${adres.nr}` : ''
   const miniKarta = adres ? (
     <MiniKarta
+      key={`${adres.i}:${numerWyboru}`}
       indeks={adres.i}
-      nazwa={`${adres.ulica ?? adres.miejscowosc} ${adres.nr}`}
+      nazwa={nazwaAdresu}
       wariant={jestArkusz ? 'arkusz' : 'mapa'}
       miejsce={miejsceWybranego}
       wykluczony={wykluczony}
       niewiadomy={niewiadomy}
       wPorownaniu={wPorownaniu}
       limitPorownania={porownanie.length >= MAKS_POROWNANIE}
-      onPorownanie={() => (wPorownaniu ? usunZPorownania(adres.i) : dodajDoPorownania(adres.i))}
+      onPorownanie={() => przelaczWPorownaniu(adres.i, nazwaAdresu)}
       ogloszenie={ogloszenieAdresu}
       onOtworz={() => pokazOkolice(adres.i)}
     />
@@ -642,11 +667,11 @@ export function EkranSzukaj() {
             <h1 tabIndex={-1}>{tytul}</h1>
             <p>
               {tryb === 'biznes'
-                ? 'Wagi konkurencji i liczby stałych mieszkańców przeliczają kolory na mapie. Wybierz rodzaj działalności poniżej, kliknij heks i porównaj okolice.'
-                : 'Profil i wagi poniżej od razu przeliczają kolory na mapie. Kliknij mapę, żeby zobaczyć okolicę i dodać jej heks do porównania.'}
+                ? 'Wagi konkurencji i liczby stałych mieszkańców przeliczają kolory na mapie. Wybierz rodzaj działalności poniżej, kliknij miejsce na mapie i porównaj okolice.'
+                : 'Profil i wagi poniżej od razu przeliczają kolory na mapie. Wpisz adres albo kliknij mapę, żeby zobaczyć jego wynik.'}
             </p>
           </div>
-          {poleOkolicy}
+          {poleSzukania}
           {listaPorownania}
           {zakladki}
         </div>
@@ -726,7 +751,7 @@ export function EkranSzukaj() {
             <div
               className="heksy-pasek"
               role="group"
-              aria-label="Porównanie heksów"
+              aria-label="Porównanie adresów"
               data-liczba={wybraneAdresy.length}
             >
               <span className="heksy-pasek__tekst">
@@ -744,13 +769,10 @@ export function EkranSzukaj() {
                 Porównaj
               </button>
             </div>
-          ) : (
-            <span className="heksy-podpowiedz">Kliknij heks, aby porównać</span>
+          ) : bylWybor ? null : (
+            <span className="heksy-podpowiedz">Kliknij mapę, żeby sprawdzić adres</span>
           )}
           {!jestArkusz && miniKarta}
-          <span className="sr-only" role="status">
-            {komunikatHeksow}
-          </span>
           {/* Zmiana miasta (FR-007) i propozycja przełączenia: czytnik ogłasza, co się stało i co wyczyszczono. */}
           <span className="sr-only" role="status">
             {ogloszenieMiasta}
@@ -767,30 +789,40 @@ export function EkranSzukaj() {
           onOdstep={setOdstepArkusza}
           naglowek={
             <>
-              <p className="arkusz-podsumowanie">
-                <b>{profilNazwa}</b>
-                {trybNazwa && (
-                  <>
-                    <span className="arkusz-podsumowanie__kropka" aria-hidden="true" />
-                    {trybNazwa}
-                  </>
-                )}
-                {tryb !== 'biznes' && filtry.length > 0 && (
-                  <>
-                    <span className="arkusz-podsumowanie__kropka" aria-hidden="true" />
-                    {liczbaFiltrow(filtry.length)}
-                  </>
-                )}
-              </p>
-              {poleOkolicy}
+              {/* Po wyborze adresu arkusz zaczyna się od wyniku; czynniki są niżej, w treści. */}
+              {miniKarta}
+              <div className="arkusz-szukanie">
+                <p className="arkusz-podsumowanie">
+                  <b>{profilNazwa}</b>
+                  {trybNazwa && (
+                    <>
+                      <span className="arkusz-podsumowanie__kropka" aria-hidden="true" />
+                      {trybNazwa}
+                    </>
+                  )}
+                  {tryb !== 'biznes' && filtry.length > 0 && (
+                    <>
+                      <span className="arkusz-podsumowanie__kropka" aria-hidden="true" />
+                      {liczbaFiltrow(filtry.length)}
+                    </>
+                  )}
+                </p>
+                {poleSzukania}
+              </div>
             </>
           }
         >
-          {miniKarta}
+          {adres && <CzynnikiMiniKarty indeks={adres.i} />}
           {listaPorownania}
           {zakladki}
         </ArkuszDolny>
       )}
+      <div
+        key="powiadomienie"
+        style={{ '--arkusz-odstep': `${jestArkusz ? odstepArkusza : 0}px` } as CSSProperties}
+      >
+        <Powiadomienie tresc={powiadomienie} onZamknij={zamknijPowiadomienie} />
+      </div>
     </main>
   )
 }

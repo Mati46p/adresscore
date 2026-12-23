@@ -77,64 +77,59 @@
 }
 
 /* Wagi */
-.panel-wagi-glowa {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
 .panel-licznik {
   font-size: 13px;
   color: var(--tekst-2);
 }
-.panel-akcje {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* Suwaki kategorii */
+.panel-suwak {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 14px;
 }
-.panel-akcja:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-@media (hover: hover) {
-  .panel-akcja:disabled:hover {
-    border-color: var(--ramka);
-  }
-}
-
-.panel-tryb-mapy {
-  position: sticky;
-  bottom: 8px;
-  z-index: var(--z-mapa-kontrolki);
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  max-width: 100%;
-  padding: 8px;
-  border: 1px solid var(--ramka);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 2px 12px rgb(20 38 32 / 10%);
-  font-size: 12px;
-}
-.panel-tryb-mapy-etykieta {
-  color: var(--tekst-2);
+.panel-suwak label {
   font-weight: 600;
 }
-.panel-tryb-mapy-opcje {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.panel-tryb-mapy-opcje .seg {
-  min-height: var(--cel-dotyku);
-  padding: 4px 8px;
-  font-size: 12px;
-}
-.panel-tryb-mapy-podpowiedz {
+.panel-suwak > span {
   color: var(--tekst-2);
+  font-size: 13px;
+}
+.panel-suwak input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--cel-dotyku);
+  margin: 0;
+  accent-color: var(--akcent);
+  cursor: pointer;
+}
+.panel-suwak input:disabled {
+  cursor: default;
+}
+.seg.panel-przywroc,
+.seg.panel-dostosuj {
+  min-height: var(--cel-dotyku);
+  border-radius: 8px;
+}
+.seg.panel-przywroc {
+  align-self: flex-start;
+}
+.panel-szukaj,
+.panel-pole {
+  min-height: var(--cel-dotyku);
+  border: 1px solid var(--ramka-pola);
+  border-radius: 8px;
+  background: var(--powierzchnia);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* 16 px – iOS nie przybliża pola przy fokusie */
+}
+.panel-szukaj {
+  padding: 0 12px;
+}
+.panel-pole {
+  padding: 0 6px;
 }
 
 .panel-grupa {
@@ -178,49 +173,30 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 12px 0;
+  gap: 6px;
+  padding: 8px 0;
   border-top: 1px solid var(--linia);
 }
 .panel-warstwa-glowa {
   width: 100%;
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 2px 8px;
+  align-items: center;
+  gap: 8px;
 }
 .panel-warstwa-nazwa {
+  min-width: 0;
   font-size: 14px;
   font-weight: 500;
 }
-.panel-warstwa-zrodlo {
-  font-size: 11px;
-  color: var(--tekst-3);
-  overflow-wrap: anywhere;
+.panel-warstwa-glowa .panel-pole {
+  flex: none;
+  max-width: 45%;
 }
 .panel-atrapa {
+  margin-left: 6px;
   font-size: 11px;
   padding: 1px 6px;
-}
-.panel-sterowanie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
-.panel-seg-grupa {
-  display: flex;
-  gap: 4px;
-}
-.seg.panel-seg {
-  width: var(--cel-dotyku);
-  min-height: var(--cel-dotyku);
-  height: var(--cel-dotyku);
-  padding: 0;
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 15px;
 }
 .panel-nota {
   margin: 0;
@@ -234,28 +210,9 @@
   color: var(--tekst-2);
 }
 .panel-info {
-  margin: 0;
+  flex: none;
   font-size: 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #f0f2ef;
   color: var(--tekst-2);
-}
-.panel-pytanie {
-  flex: 0 0 100%;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tekst-2);
-}
-.panel-skala {
-  font-size: 12px;
-  color: var(--tekst-3);
-}
-.seg.panel-kier {
-  min-height: var(--cel-dotyku);
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 14px;
 }
 
 /* Twarde filtry (#37) */

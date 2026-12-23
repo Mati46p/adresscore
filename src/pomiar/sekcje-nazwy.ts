@@ -21,6 +21,7 @@ export const NAZWY_SEKCJI: Readonly<Record<string, string>> = {
   'wybor-trybu': 'Karta adresu: wybór trybu oceny',
   kategorie: 'Karta adresu: oceny kategorii',
   dlaczego: 'Karta adresu: dlaczego taki wynik',
+  'jak-liczymy': 'Karta adresu: jak liczymy wynik',
   'co-by-to-zmienilo': 'Karta adresu: co by to zmieniło',
   'lepszy-sasiad': 'Karta adresu: lepszy sąsiad',
   mapa: 'Karta adresu: okolica w 3D',

@@ -3,23 +3,52 @@
 import type { Rozdzielczosc } from '../../kontrakty/index.ts'
 import type { RozbicieKategorii, RozbicieWarstwy, WynikAdresu } from '../../wynik/silnik.ts'
 
-const FORMAT = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 })
+import {
+  etykietaDlaMieszkanca,
+  liczbaPL,
+  nazwaDlaMieszkanca,
+  odleglosc,
+  ZDANIA_WARSTW,
+} from './zdaniaWarstw.ts'
 
-export function liczbaPL(v: number): string {
-  return FORMAT.format(v)
+export { liczbaPL }
+
+const JEDNOSTKI_TAK_NIE: ReadonlySet<string> = new Set(['status', '0/1', 'tak/nie'])
+
+/** Liczba z jednostką po polsku: „240 m”, „1,2 km”, „2%”. */
+function zJednostka(v: number, meta: Pick<RozbicieWarstwy['meta'], 'id' | 'jednostka'>): string {
+  // `powodz_10proc` ma w metrach głębokość wody, nie odległość: 0,25 m nie może stać się „0 m”.
+  if (meta.jednostka === 'm' && meta.id !== 'powodz_10proc') return odleglosc(v)
+  if (meta.jednostka === '%') return `${liczbaPL(v)}%`
+  return `${liczbaPL(v)} ${meta.jednostka}`.trim()
 }
 
 /** „240 m – Rondo Mogilskie"; sama liczba z jednostką, gdy warstwa nie ma etykiety. */
 export function opisWartosci(w: Pick<RozbicieWarstwy, 'wartosc' | 'etykieta' | 'meta'>): string {
-  if (w.wartosc === null) return 'brak danych'
-  if (w.meta.jednostka === 'status') {
-    if (w.etykieta) return w.etykieta
-    if (w.wartosc === 1) return 'Tak'
-    if (w.wartosc === 0) return 'Nie'
-    return `Status: ${liczbaPL(w.wartosc)}`
+  if (w.wartosc === null || Number.isNaN(w.wartosc)) return 'brak danych'
+  const etykieta = w.etykieta ? etykietaDlaMieszkanca(w.etykieta) : null
+  if (JEDNOSTKI_TAK_NIE.has(w.meta.jednostka)) {
+    // Etykieta statusu (np. MPZP) mówi całość; przy 0/1 dopowiada do „Tak” albo „Nie”.
+    if (etykieta && w.meta.jednostka === 'status') return etykieta
+    const slowo =
+      w.wartosc === 1 ? 'Tak' : w.wartosc === 0 ? 'Nie' : `Status: ${liczbaPL(w.wartosc)}`
+    return etykieta ? `${slowo} – ${etykieta}` : slowo
   }
-  const baza = `${liczbaPL(w.wartosc)} ${w.meta.jednostka}`.trim()
-  return w.etykieta ? `${baza} – ${w.etykieta}` : baza
+  const baza = zJednostka(w.wartosc, w.meta)
+  return etykieta ? `${baza} – ${etykieta}` : baza
+}
+
+/**
+ * Krótki fakt o warstwie pod adresem („Sklep spożywczy 240 m stąd”). Czyta się sam, bez znajomości
+ * kierunku skali. Brak danych nigdy nie daje zdania o okolicy.
+ */
+export function zdanieCzynnika(w: RozbicieWarstwy): string {
+  const nazwa = nazwaDlaMieszkanca(w.meta.nazwa)
+  if (w.wartosc === null || Number.isNaN(w.wartosc)) return `Brak danych: ${nazwa}`
+  return (
+    ZDANIA_WARSTW[w.id]?.(w.wartosc, w.etykieta) ??
+    `${nazwa}: ${opisWartosci({ ...w, etykieta: null })}`
+  )
 }
 
 const NAZWY_ROZDZIELCZOSCI: Record<Rozdzielczosc, string> = {
@@ -46,7 +75,7 @@ export function zdanieWarstwy(w: RozbicieWarstwy): string {
   const wartosc = opisWartosci(w)
   const norma = w.meta.norma
   if (w.wartosc !== null && norma && w.kierunek) {
-    const prog = `${liczbaPL(norma.wartosc)} ${w.meta.jednostka}`.trim()
+    const prog = zJednostka(norma.wartosc, w.meta)
     const zle =
       w.kierunek === 'mniej-lepiej' ? w.wartosc > norma.wartosc : w.wartosc < norma.wartosc
     const kierunek = w.kierunek === 'mniej-lepiej' ? 'powyżej' : 'poniżej'
@@ -207,4 +236,64 @@ export function skladWyniku(wynik: WynikAdresu): SkladWyniku {
     brakDo100: Math.max(0, 100 - wynik.wynik),
     kompletnosc,
   }
+}
+
+export interface OcenaKategorii {
+  nazwa: string
+  /** null = w wybranych warstwach kategorii nie ma danych pod tym adresem. */
+  ocena: number | null
+}
+
+/** Różnica ocen (po zaokrągleniu), od której wskazujemy najmocniejszą i najsłabszą kategorię. */
+const PROG_ZROZNICOWANIA = 5
+
+/**
+ * Jedno zdanie pod wynikiem, wyłącznie z ocen kategorii. Kategoria bez danych nigdy nie jest
+ * „najsłabsza” – jest nazwana jako brak.
+ */
+export function zdaniePodsumowania(kategorie: readonly OcenaKategorii[]): string {
+  const znane = kategorie.filter((k): k is { nazwa: string; ocena: number } => k.ocena !== null)
+  const braki = kategorie.filter((k) => k.ocena === null).map((k) => k.nazwa.toLowerCase())
+  const dopisek = braki.length > 0 ? ` Brak danych: ${braki.join(', ')}.` : ''
+  const posortowane = [...znane].sort((a, b) => b.ocena - a.ocena)
+  const [gora] = posortowane
+  const dol = posortowane.at(-1)
+  if (!gora || !dol) return 'Za mało danych, żeby podsumować ten adres.'
+  const g = Math.round(gora.ocena)
+  const d = Math.round(dol.ocena)
+  if (posortowane.length === 1) {
+    return `Ocenić możemy tylko kategorię ${gora.nazwa.toLowerCase()} (${g} na 100).${dopisek}`
+  }
+  if (g - d < PROG_ZROZNICOWANIA) {
+    const zakres = g === d ? `po ${g} na 100` : `od ${d} do ${g} na 100`
+    return `Ocenione kategorie wypadają podobnie: ${zakres}.${dopisek}`
+  }
+  return `Najwyżej wypada ${gora.nazwa.toLowerCase()} (${g} na 100), najniżej ${dol.nazwa.toLowerCase()} (${d} na 100).${dopisek}`
+}
+
+/**
+ * Rozbicie karty: warstwy liczone od największego |wpływu|; osobno wybrane warstwy, które do wyniku nie
+ * weszły (brak danych), i pozostałe, których użytkownik nie liczy. Kontekst ma własną sekcję.
+ */
+export function rozbicieWedlugWplywu(
+  warstwy: readonly RozbicieWarstwy[],
+  wynik: number | null,
+): { liczone: Wplyw[]; bezDanych: RozbicieWarstwy[]; pozostale: RozbicieWarstwy[] } {
+  const liczone = wplywy(warstwy, wynik)
+    .filter((p) => p.warstwa.kategoria !== 'kontekst')
+    .sort((a, b) => Math.abs(b.punkty) - Math.abs(a.punkty))
+  const uzyte = new Set(liczone.map((p) => p.warstwa.id))
+  const reszta = warstwy.filter((w) => w.kategoria !== 'kontekst' && !uzyte.has(w.id))
+  return {
+    liczone,
+    bezDanych: reszta.filter((w) => w.wagaUzytkownika > 0 && w.ocena === null),
+    pozostale: reszta.filter((w) => !(w.wagaUzytkownika > 0 && w.ocena === null)),
+  }
+}
+
+/** „+3,1”, „−0,4”, „0”: wpływ w punktach z jednym miejscem po przecinku. */
+export function wplywTekst(punkty: number): string {
+  const r = Math.round(punkty * 10) / 10
+  if (r === 0) return '0'
+  return `${r > 0 ? '+' : '−'}${liczbaPL(Math.abs(r))}`
 }

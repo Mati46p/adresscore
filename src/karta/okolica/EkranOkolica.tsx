@@ -7,6 +7,7 @@ import { udostepnienie } from '@/pomiar/pomiar.ts'
 import { useDane } from '@/wynik/dane'
 import { useAdresKompakt } from '@/wynik/kafle'
 import { useKafelWybranego } from '@/wynik/kartaKompakt'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
 import { trybLekki } from '@/wynik/lekki'
 import {
   type MiejsceAdresu,
@@ -30,22 +31,23 @@ import { useKompaktEkranu, useOkoliceKompaktu } from '@/wynik/startKompakt'
 import { useWynikAdresu } from '@/wynik/useWyniki'
 import { czyWarstwaWyborow } from '@/wynik/wybory'
 import { Etykieta } from './Etykieta'
-import { JakLiczymy } from './JakLiczymy'
+import { JakLiczymy, Rozwijane } from './JakLiczymy'
 import type { LiteraEtykiety } from './kolory'
 import { LepszySasiad } from './LepszySasiad'
 import { SzczegolyMpzp } from './SzczegolyMpzp'
 import { SzczegolySzkoly } from './SzczegolySzkoly'
 import {
-  liczbaPL,
   liczbyWarstw,
   mocneISlabe,
-  opisRozdzielczosci,
   opisWartosci,
-  powodPominiecia,
   type Wplyw,
+  zdanieCzynnika,
+  zdaniePodsumowania,
   zdanieWarstwy,
   znakowanePunkty,
 } from './wyjasnienie'
+import { Zrodla } from './Zrodla'
+import { nazwaDlaMieszkanca } from './zdaniaWarstw'
 import './okolica.css'
 
 const KATEGORIE_WYNIKU = (Object.keys(KATEGORIE) as KategoriaId[]).filter(
@@ -77,6 +79,8 @@ export function EkranOkolica() {
       : null
   const linkMapa = hrefDla(stan, { ekran: 'szukaj' })
   const [jakOtwarte, setJakOtwarte] = useState(false)
+  // Wąski pasek pokazuje się, gdy nagłówek karty zjedzie nad górną krawędź ekranu.
+  const [zaNaglowkiem, setZaNaglowkiem] = useState(false)
 
   // Czekamy, dopóki dane nie rozstrzygną, czy adres istnieje: kompakt jeszcze się ładuje, link czeka na
   // słownik id albo kafel adresu jest w drodze. Pusta karta „Nie ma takiego adresu” tylko po rozstrzygnięciu.
@@ -106,7 +110,6 @@ export function EkranOkolica() {
     )
   }
 
-  const warstwyWyniku = wynik.warstwy.filter((w) => w.kategoria !== 'kontekst')
   const wybranaLista =
     wynik.warstwy.find((w) => czyWarstwaWyborow(w.id) && w.wagaUzytkownika > 0)?.id ??
     wynik.warstwy.find((w) => czyWarstwaWyborow(w.id) && stan.kierunki[w.id])?.id ??
@@ -129,16 +132,54 @@ export function EkranOkolica() {
         wynik={wynik}
         nazwa={opisAdresu(adres)}
         miejsce={miejsce}
+        okolice={okolice}
         atrapa={atrapa}
+        onZaNaglowkiem={setZaNaglowkiem}
         onJakLiczymy={() => {
           setJakOtwarte(true)
           requestAnimationFrame(() =>
-            document.getElementById('jak-liczymy')?.scrollIntoView({ behavior: 'smooth' }),
+            document.getElementById('jak-liczymy')?.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            }),
           )
         }}
       />
+      {zaNaglowkiem && <PasekLepki wynik={wynik} nazwa={opisAdresu(adres)} />}
 
-      <JakLiczymy wynik={wynik} otwarte={jakOtwarte} onZmiana={setJakOtwarte} />
+      <section aria-labelledby="h-dlaczego" className="okol-sekcja">
+        <h2 id="h-dlaczego" className="okol-h2">
+          Dlaczego taki wynik
+        </h2>
+        <div className="okol-dwie" data-sekcja="dlaczego">
+          <Strony tytul="Najmocniejsze strony" pozycje={mocne} wariant="plus" />
+          <Strony tytul="Co obniża wynik" pozycje={slabe} wariant="minus" />
+        </div>
+      </section>
+
+      <section aria-labelledby="h-kategorie" className="karta" data-sekcja="kategorie">
+        <h2 id="h-kategorie" className="okol-h2">
+          Oceny kategorii
+        </h2>
+        <ul className="okol-lista">
+          {KATEGORIE_WYNIKU.map((id) => (
+            <PasekKategorii
+              key={id}
+              nazwa={KATEGORIE[id]}
+              ocena={wynik.kategorie.find((k) => k.kategoria === id)?.ocena ?? null}
+            />
+          ))}
+        </ul>
+      </section>
+
+      <LepszySasiad adres={stan.wybrany} />
+
+      <SekcjaMapy />
+
+      <PoleZapytajOAdres indeks={stan.wybrany} />
+
+      <Suspense fallback={null}>
+        <CoByToZmienilo warstwy={wynik.warstwy} />
+      </Suspense>
 
       <section
         className="karta okol-wybor-trybu"
@@ -172,59 +213,16 @@ export function EkranOkolica() {
         </div>
       </section>
 
-      <PoleZapytajOAdres indeks={stan.wybrany} />
-
-      <section aria-labelledby="h-kategorie" className="karta" data-sekcja="kategorie">
-        <h2 id="h-kategorie" className="okol-h2">
-          Oceny kategorii
-        </h2>
-        <ul className="okol-lista">
-          {KATEGORIE_WYNIKU.map((id) => (
-            <PasekKategorii
-              key={id}
-              nazwa={KATEGORIE[id]}
-              ocena={wynik.kategorie.find((k) => k.kategoria === id)?.ocena ?? null}
-            />
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="h-dlaczego" className="okol-sekcja">
-        <h2 id="h-dlaczego" className="okol-h2">
-          Dlaczego taki wynik
-        </h2>
-        {/* Znacznik na parze kart, nie na całej sekcji: „Co by to zmieniło” poniżej ma własny klucz,
-            a zagnieżdżone sekcje zlewałyby czas czytania obu bloków w jeden. */}
-        <div className="okol-dwie" data-sekcja="dlaczego">
-          <Strony tytul="Najmocniejsze strony" pozycje={mocne} wariant="plus" />
-          <Strony tytul="Co obniża wynik" pozycje={slabe} wariant="minus" />
-        </div>
-        <Suspense
-          fallback={
-            <p className="komunikat" role="status">
-              Wczytuję scenariusze…
-            </p>
-          }
-        >
-          <CoByToZmienilo warstwy={wynik.warstwy} />
-        </Suspense>
-      </section>
-
-      <LepszySasiad adres={stan.wybrany} />
-
-      <SekcjaMapy />
-
-      <Rozbicie warstwy={warstwyWyniku} wynik={wynik.wynik} />
+      <JakLiczymy wynik={wynik} otwarte={jakOtwarte} onZmiana={setJakOtwarte} />
 
       {kontekst.length > 0 && (
         <NaCoDzien warstwy={kontekst} indeks={stan.wybrany} wersja={wersja} />
       )}
 
       <p className="okol-przypis">
-        Źródło, licencję, rozdzielczość i datę danych podajemy przy każdej warstwie w tabeli.
+        Źródło, licencję, rozdzielczość i datę danych podajemy po rozwinięciu każdej warstwy.
         Kategoria bez danych jest szara i nigdy nie liczy się jako zero.
       </p>
-      {okolice && miejsce.rodzaj !== 'zapas' && <ZrodlaOkolicy miejsce={miejsce} plik={okolice} />}
     </main>
   )
 }
@@ -279,13 +277,17 @@ function Naglowek({
   wynik,
   nazwa,
   miejsce,
+  okolice,
   atrapa,
+  onZaNaglowkiem,
   onJakLiczymy,
 }: {
   wynik: WynikAdresu
   nazwa: string
   miejsce: MiejsceAdresu
+  okolice: PlikOkolic | null | undefined
   atrapa: boolean
+  onZaNaglowkiem: (za: boolean) => void
   onJakLiczymy: () => void
 }) {
   const stan = useStan((s) => s)
@@ -296,6 +298,26 @@ function Naglowek({
   const procent = wynik.wynik === null ? 0 : Math.round(wynik.wynik)
   const pewnosc = Math.round(wynik.pewnosc * 100)
   const wPorownaniu = stan.porownanie.includes(wynik.i)
+  // Kategoria, której użytkownik nie liczy (same wagi 0), nie jest „brakiem danych”.
+  const zdanie = zdaniePodsumowania(
+    wynik.kategorie
+      .filter(
+        (k) =>
+          (KATEGORIE_WYNIKU as KategoriaId[]).includes(k.kategoria) &&
+          k.warstwy.some((w) => w.wagaUzytkownika > 0),
+      )
+      .map((k) => ({ nazwa: KATEGORIE[k.kategoria], ocena: k.ocena })),
+  )
+
+  // Ref z funkcją sprzątającą: obserwator żyje razem z nagłówkiem.
+  function obserwuj(el: HTMLElement | null) {
+    if (!el) return
+    const io = new IntersectionObserver(([w]) => {
+      if (w) onZaNaglowkiem(!w.isIntersecting && w.boundingClientRect.top < 0)
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }
 
   // Pomiar udostępnień (panel: Sesje → udostępnienia według kanału). Element to stały id z kodu,
   // nie adres karty; kanał mówi, jak poszło: menu systemowe, schowek, rezygnacja albo błąd.
@@ -327,108 +349,149 @@ function Naglowek({
   }
 
   return (
-    <section className="karta okol-naglowek" aria-labelledby="h-adres" data-sekcja="etykieta">
+    <section
+      ref={obserwuj}
+      className="karta okol-naglowek"
+      aria-labelledby="h-adres"
+      data-sekcja="etykieta"
+    >
       <div className="okol-glowa">
-        <div className="okol-tytul">
-          <div
-            className="okol-pierscien"
-            style={{
-              background: `conic-gradient(var(--akcent) 0 ${procent}%, #e3e7e9 ${procent}% 100%)`,
-            }}
-          >
-            <div className="okol-pierscien-srodek">
-              <span className="okol-pierscien-wartosc mono">{liczba(wynik.wynik)}</span>
-              <span className="okol-pierscien-podpis">na 100</span>
-            </div>
-          </div>
-          <div className="okol-nazwa">
-            {/* tabIndex=-1: Aplikacja przenosi tu fokus po zmianie ekranu. */}
-            <h1 id="h-adres" className="okol-h1" tabIndex={-1}>
-              {nazwa}
-            </h1>
-            <p className="okol-miejsce">
-              {miejsce.rodzaj === 'zapas' ? (
-                // Bez okolicy z pliku: dzielnica Krakowa albo gmina, jak przed #185.
-                miejsce.nazwa
-              ) : (
-                <>
-                  <span className="okol-miejsce-etykieta">Okolica</span>
-                  <strong className="okol-miejsce-nazwa">{miejsce.nazwa}</strong>
-                  {miejsce.podpis && <span>{miejsce.podpis}</span>}
-                </>
-              )}
-              {atrapa && <span className="atrapa">dane przykładowe</span>}
-            </p>
+        <div
+          className="okol-pierscien"
+          style={{
+            background: `conic-gradient(${kolorWyniku(wynik.wynik).tlo} 0 ${procent}%, #e3e7e9 ${procent}% 100%)`,
+          }}
+        >
+          <div className="okol-pierscien-srodek">
+            <span className="okol-pierscien-wartosc mono">{liczba(wynik.wynik)}</span>
+            <span className="okol-pierscien-podpis">na 100</span>
+            {litera && <span className="okol-pierscien-litera">klasa {litera}</span>}
           </div>
         </div>
-
-        <div className="okol-przyciski">
-          {/* Jeden cel pomiaru dla obu podpisów: kliknięcie zawsze prowadzi do porównania (dodaje
-              adres, jeśli go tam jeszcze nie ma). */}
-          <button
-            type="button"
-            className="przycisk-glowny okol-przycisk"
-            data-cel="dodaj-do-porownania"
-            onClick={porownaj}
+        <div className="okol-nazwa">
+          {/* tabIndex=-1: Aplikacja przenosi tu fokus po zmianie ekranu. */}
+          <h1
+            id="h-adres"
+            className="okol-h1"
+            tabIndex={-1}
+            onFocus={wyciszObrys}
+            onBlur={(e) => e.currentTarget.removeAttribute('data-cichy')}
           >
-            {wPorownaniu ? 'Przejdź do porównania' : 'Porównaj'}
-          </button>
-          <button
-            type="button"
-            className="seg okol-przycisk"
-            data-cel="udostepnij"
-            onClick={udostepnij}
-          >
-            Udostępnij
-          </button>
-          <button
-            type="button"
-            className="seg okol-przycisk"
-            data-cel="jak-liczymy"
-            onClick={onJakLiczymy}
-          >
-            Jak to policzyliśmy?
-          </button>
-          <span role="status" className="okol-status">
-            {komunikat}
-          </span>
+            {nazwa}
+          </h1>
+          <p className="okol-miejsce">
+            {miejsce.rodzaj === 'zapas' ? (
+              // Bez okolicy z pliku: dzielnica Krakowa albo gmina, jak przed #185.
+              miejsce.nazwa
+            ) : (
+              <>
+                <span className="okol-miejsce-etykieta">Okolica</span>
+                <strong className="okol-miejsce-nazwa">{miejsce.nazwa}</strong>
+              </>
+            )}
+            {atrapa && <span className="atrapa">dane przykładowe</span>}
+          </p>
+          <p className="okol-zdanie">{zdanie}</p>
         </div>
+        <Etykieta litera={litera} wynik={wynik.wynik} />
       </div>
 
-      {(potoczne || miejsce.uwagi.length > 0) && (
-        <div className="okol-okolica-opis">
+      <div className="okol-pewnosc">
+        <span>
+          Dane dla {zDanymi} z {razem} warstw
+        </span>
+        <span
+          className="okol-pewnosc-pasek"
+          role="meter"
+          aria-label="Kompletność danych w wybranych warstwach"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pewnosc}
+        >
+          <span
+            style={{
+              width: `${pewnosc}%`,
+              background: wynik.pewnosc < 0.6 ? 'var(--ostrzezenie)' : 'var(--akcent)',
+            }}
+          />
+        </span>
+        <span className="mono okol-pewnosc-proc">kompletność danych {pewnosc}%</span>
+      </div>
+
+      <div className="okol-przyciski">
+        {/* Jeden cel pomiaru dla obu podpisów: kliknięcie zawsze prowadzi do porównania (dodaje
+            adres, jeśli go tam jeszcze nie ma). */}
+        <button
+          type="button"
+          className="przycisk-glowny okol-przycisk"
+          data-cel="dodaj-do-porownania"
+          onClick={porownaj}
+        >
+          {wPorownaniu ? 'Przejdź do porównania' : 'Porównaj'}
+        </button>
+        <button
+          type="button"
+          className="seg okol-przycisk"
+          data-cel="udostepnij"
+          onClick={udostepnij}
+        >
+          Udostępnij
+        </button>
+        <button
+          type="button"
+          className="seg okol-przycisk"
+          data-cel="jak-liczymy"
+          onClick={onJakLiczymy}
+        >
+          Jak to policzyliśmy?
+        </button>
+        <span role="status" className="okol-status">
+          {komunikat}
+        </span>
+      </div>
+
+      {(miejsce.rodzaj !== 'zapas' || potoczne || miejsce.uwagi.length > 0) && (
+        <details className="okol-okolica-opis">
+          <summary data-cel="o-tej-okolicy">O tej okolicy</summary>
+          {miejsce.podpis && <p>{podpisDlaMieszkanca(miejsce.podpis)}</p>}
           {potoczne && <p>{potoczne}</p>}
           {miejsce.uwagi.map((uwaga) => (
-            <p key={uwaga}>{uwaga}</p>
+            <p key={uwaga}>{uwaga.replace(/ SIM(?![\p{L}])/gu, '')}</p>
           ))}
-        </div>
+          {okolice && miejsce.rodzaj !== 'zapas' && (
+            <ZrodlaOkolicy miejsce={miejsce} plik={okolice} />
+          )}
+          {miejsce.potoczne.length > 0 && (
+            <p>Nazwy osiedli: © OpenStreetMap contributors, licencja ODbL.</p>
+          )}
+        </details>
       )}
-
-      <div className="okol-wynik">
-        <Etykieta litera={litera} wynik={wynik.wynik} />
-        <div className="okol-pewnosc">
-          <span>
-            Dane dla {zDanymi} z {razem} warstw
-          </span>
-          <span
-            className="okol-pewnosc-pasek"
-            role="meter"
-            aria-label="Kompletność danych w wybranych warstwach"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pewnosc}
-          >
-            <span
-              style={{
-                width: `${pewnosc}%`,
-                background: wynik.pewnosc < 0.6 ? 'var(--ostrzezenie)' : 'var(--akcent)',
-              }}
-            />
-          </span>
-          <span className="mono okol-pewnosc-proc">kompletność danych {pewnosc}%</span>
-        </div>
-      </div>
     </section>
+  )
+}
+
+/** Wąski pasek po przewinięciu nagłówka: adres, wynik z literą i „Porównaj”. */
+function PasekLepki({ wynik, nazwa }: { wynik: WynikAdresu; nazwa: string }) {
+  const { tlo, tekst } = kolorWyniku(wynik.wynik)
+  return (
+    <div className="okol-lepki">
+      <span className="okol-lepki-nazwa">{nazwa}</span>
+      <span className="okol-lepki-wynik mono" style={{ background: tlo, color: tekst }}>
+        {liczba(wynik.wynik)}
+        {wynik.litera ? ` · ${wynik.litera}` : ''}
+      </span>
+      <button
+        type="button"
+        className="przycisk-glowny okol-lepki-przycisk"
+        data-cel="porownaj-z-paska"
+        onClick={() => {
+          dodajDoPorownania(wynik.i)
+          przejdz('porownanie')
+        }}
+      >
+        Porównaj
+      </button>
+    </div>
   )
 }
 
@@ -444,10 +507,7 @@ function PasekKategorii({ nazwa, ocena }: { nazwa: string; ocena: number | null 
       ) : (
         <>
           <span className="okol-pasek">
-            <span
-              className={ocena >= 60 ? 'okol-wyp-dobry' : 'okol-wyp-slaby'}
-              style={{ width: `${Math.round(ocena)}%` }}
-            />
+            <span style={{ width: `${Math.round(ocena)}%`, background: kolorWyniku(ocena).tlo }} />
           </span>
           <span className="mono okol-kat-liczba">{liczba(ocena)}</span>
         </>
@@ -477,117 +537,16 @@ function Strony({
             {znakowanePunkty(p.punkty)}
           </span>
           <div className="okol-strona-tekst">
-            <span className="okol-strona-nazwa">{p.warstwa.meta.nazwa}</span>
-            <span className="okol-strona-opis">{zdanieWarstwy(p.warstwa)}</span>
+            <span className="okol-strona-nazwa">{zdanieCzynnika(p.warstwa)}</span>
+            <span className="okol-strona-opis">
+              {nazwaDlaMieszkanca(p.warstwa.meta.nazwa)}
+              {/* Próg z normy zostaje przy fakcie: sama liczba µg nie mówi, czy to dużo. */}
+              {p.warstwa.meta.norma && `: ${zdanieWarstwy(p.warstwa)}`}
+            </span>
           </div>
         </div>
       ))}
     </div>
-  )
-}
-
-function Zrodla({ w }: { w: RozbicieWarstwy }) {
-  const m = w.meta
-  return (
-    <span className="okol-zrodlo">
-      {m.zrodla.map((z) => {
-        const warunkiUrl = z.licencja.match(/https:\/\/[^\s)]+/)?.[0]
-        const warunkiOpis = warunkiUrl ? z.licencja.replace(warunkiUrl, '').trim() : z.licencja
-        return (
-          <span className="okol-zrodlo-pozycja" key={z.url}>
-            źródło:{' '}
-            <a href={z.url} target="_blank" rel="noreferrer" data-cel="otworz-zrodlo">
-              {z.nazwa}
-            </a>
-            ; stan danych: {z.dataDanych}; pobrano: {z.pobrano}
-            {warunkiOpis && warunkiOpis !== '-' && <>; warunki: {warunkiOpis}</>}
-            {warunkiUrl && (
-              <>
-                {' '}
-                <a href={warunkiUrl} target="_blank" rel="noreferrer" data-cel="otworz-warunki">
-                  pełne warunki ponownego wykorzystania
-                </a>
-              </>
-            )}
-          </span>
-        )
-      })}
-      <span className="okol-rozdz">rozdzielczość: {opisRozdzielczosci(m)}</span>
-      <span className="okol-metoda">przetworzenie przez adresscore: {m.opis}</span>
-      {m.atrapa && <span className="atrapa">dane przykładowe</span>}
-    </span>
-  )
-}
-
-function Rozbicie({ warstwy, wynik }: { warstwy: RozbicieWarstwy[]; wynik: number | null }) {
-  return (
-    <section aria-labelledby="h-rozbicie" className="karta" data-sekcja="zrodla">
-      <div className="okol-rozbicie-glowa">
-        <h2 id="h-rozbicie" className="okol-h2">
-          Rozbicie na warstwy
-        </h2>
-        <span className="okol-podpis">
-          Waga × ocena = wkład. Wkłady sumują się do wyniku
-          {wynik === null ? '' : ` (${liczba(wynik)})`}.
-        </span>
-      </div>
-      <div className="okol-przewijanie" tabIndex={0} role="region" aria-label="Tabela warstw">
-        <table className="okol-tabela">
-          <thead>
-            <tr>
-              <th scope="col">Warstwa</th>
-              <th scope="col">Waga</th>
-              <th scope="col">Ocena (0–100)</th>
-              <th scope="col" className="okol-prawo">
-                Wkład
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {warstwy.map((w) => (
-              <tr key={w.id}>
-                <td>
-                  <span className="okol-warstwa-nazwa">{w.meta.nazwa}</span>
-                  <span className="okol-warstwa-wartosc mono">{opisWartosci(w)}</span>
-                  <Zrodla w={w} />
-                </td>
-                <td className="mono">{w.wagaUzytkownika}/4</td>
-                <td>
-                  <KomorkaOceny w={w} />
-                </td>
-                <td className="mono okol-prawo">
-                  {w.wklad === null ? '–' : liczbaPL(Math.round(w.wklad * 10) / 10)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-function KomorkaOceny({ w }: { w: RozbicieWarstwy }) {
-  if (w.ocena === null) {
-    // Brak oceny ma kilka powodów, a żaden nie jest zerem.
-    const powod = powodPominiecia(w)
-    return (
-      <span className="okol-ocena">
-        <span className="okol-pasek okol-pasek-brak" />
-        <span className="okol-kat-brak">{powod}</span>
-      </span>
-    )
-  }
-  return (
-    <span className="okol-ocena">
-      <span className="okol-pasek">
-        <span
-          className={w.ocena >= 60 ? 'okol-wyp-dobry' : 'okol-wyp-slaby'}
-          style={{ width: `${Math.round(w.ocena)}%` }}
-        />
-      </span>
-      <span className="mono">{liczba(w.ocena)}</span>
-    </span>
   )
 }
 
@@ -612,27 +571,48 @@ function NaCoDzien({
       <p className="okol-podpis">
         Fakty o okolicy. Wybrane przez Ciebie warstwy z wagą większą od zera wpływają na wynik.
       </p>
-      <dl className="okol-fakty">
-        {warstwy.map((w) => (
-          <div key={w.id} className="okol-fakt">
-            <dt>
-              {w.meta.nazwa}
-              <Zrodla w={w} />
-            </dt>
-            <dd>
-              {opisWartosci(w)}
-              {w.id === 'szkola_podst_wynik_e8' && w.wartosc !== null && (
-                <SzczegolySzkoly indeks={indeks} wersja={wersja} />
-              )}
-              {w.id === 'mpzp_status' && (
-                <SzczegolyMpzp indeks={indeks} wersja={wersja} wartosc={w.wartosc} />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Rozwijane className="okol-rozwin" naglowek={`Pokaż dane (${warstwy.length})`}>
+        {() => (
+          <dl className="okol-fakty">
+            {warstwy.map((w) => (
+              <div key={w.id} className="okol-fakt">
+                <dt>
+                  {nazwaDlaMieszkanca(w.meta.nazwa)}
+                  <Zrodla w={w} />
+                </dt>
+                <dd>
+                  {opisWartosci(w)}
+                  {w.id === 'szkola_podst_wynik_e8' && w.wartosc !== null && (
+                    <SzczegolySzkoly indeks={indeks} wersja={wersja} />
+                  )}
+                  {w.id === 'mpzp_status' && (
+                    <SzczegolyMpzp indeks={indeks} wersja={wersja} wartosc={w.wartosc} />
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Rozwijane>
     </section>
   )
+}
+
+// Obrys na h1 po wejściu z linku przeglądarka rysuje także dla fokusu ustawionego przez program. Gasimy
+// go, dopóki nikt nie używa klawiatury; po pierwszym klawiszu fokus znów jest widoczny.
+let klawiatura = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => (klawiatura = true), true)
+  window.addEventListener('pointerdown', () => (klawiatura = false), true)
+}
+
+function wyciszObrys(e: React.FocusEvent<HTMLElement>) {
+  e.currentTarget.toggleAttribute('data-cichy', !klawiatura)
+}
+
+/** Podpis okolicy bez numeru jednostki SIM: „jednostka SIM I.2, dzielnica …” → „dzielnica …”. */
+function podpisDlaMieszkanca(podpis: string): string {
+  return podpis.replace(/^jednostka SIM[^,]*(, |$)/, '')
 }
 
 /**
@@ -642,7 +622,8 @@ function NaCoDzien({
 function ZrodlaOkolicy({ miejsce, plik }: { miejsce: MiejsceAdresu; plik: PlikOkolic }) {
   const zrodla = zrodlaOkolic(plik)
   return (
-    <p className="okol-przypis">
+    <details className="okol-przypis okol-zrodla-okolicy">
+      <summary>Skąd nazwa okolicy</summary>
       Okolica adresu to{' '}
       {miejsce.rodzaj === 'sim'
         ? 'jednostka SIM, czyli część Krakowa z podziału Systemu Informacji Miejskiej, w której leży punkt adresowy.'
@@ -660,10 +641,7 @@ function ZrodlaOkolicy({ miejsce, plik }: { miejsce: MiejsceAdresu; plik: PlikOk
         </Fragment>
       ))}
       .
-      {miejsce.potoczne.length > 0 &&
-        zrodla.some((z) => z.osm) &&
-        ' Nazwy osiedli: © OpenStreetMap contributors, licencja ODbL.'}
-    </p>
+    </details>
   )
 }
 
