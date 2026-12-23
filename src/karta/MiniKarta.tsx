@@ -114,15 +114,27 @@ export function MiniKarta({
         >
           Otwórz kartę
         </button>
-        <button
-          type="button"
-          className="mini-karta__drugi"
-          data-cel={wPorownaniu ? 'usun-z-porownania' : 'dodaj-do-porownania'}
-          disabled={!wPorownaniu && limitPorownania}
-          onClick={onPorownanie}
-        >
-          {wPorownaniu ? 'Usuń z porównania' : 'Dodaj do porównania'}
-        </button>
+        {/* Dwa przyciski, nie jeden ze zmiennym kluczem: pomiar wymaga stałych `data-cel`. */}
+        {wPorownaniu ? (
+          <button
+            type="button"
+            className="mini-karta__drugi"
+            data-cel="usun-z-porownania"
+            onClick={onPorownanie}
+          >
+            Usuń z porównania
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="mini-karta__drugi"
+            data-cel="dodaj-do-porownania"
+            disabled={limitPorownania}
+            onClick={onPorownanie}
+          >
+            Dodaj do porównania
+          </button>
+        )}
       </div>
     </Znacznik>
   )
