@@ -1,0 +1,99 @@
+.pasek-warstw .wybor-warstwy__przycisk {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--odstep-2);
+  min-width: 0;
+}
+.wybor-warstwy__nazwa {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Popover leży w warstwie górnej, więc pozycję liczymy od okna: pod przyciskiem, przy lewej krawędzi mapy. */
+.wybor-warstwy__panel {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--wys-naglowka) + var(--odstep-3) + var(--cel-dotyku) + var(--odstep-2));
+  left: calc(400px + var(--odstep-3));
+  width: 360px;
+  max-height: calc(100dvh - var(--wys-naglowka) - var(--cel-dotyku) - 2 * var(--odstep-6));
+  margin: 0;
+  padding: var(--odstep-3);
+  border: 1px solid var(--ramka);
+  border-radius: var(--promien);
+  background: var(--powierzchnia);
+  box-shadow: var(--cien-2);
+  color: var(--tekst);
+}
+.wybor-warstwy__panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--odstep-2);
+}
+.wybor-warstwy__pole {
+  flex: none;
+  width: 100%;
+  min-height: var(--cel-dotyku);
+  padding: 0 var(--odstep-3);
+  border: 1px solid var(--ramka-pola);
+  border-radius: var(--promien);
+  font: inherit;
+}
+.wybor-warstwy__lista {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wybor-warstwy__grupa {
+  min-width: 0;
+  margin: var(--odstep-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+.wybor-warstwy__grupa legend {
+  padding: 0 var(--odstep-3);
+  color: var(--tekst-2);
+  font-size: var(--rozmiar-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wybor-warstwy__pozycja {
+  display: block;
+  width: 100%;
+  min-height: var(--cel-dotyku);
+  padding: var(--odstep-2) var(--odstep-3);
+  border: 0;
+  border-radius: var(--promien-s);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--rozmiar-s);
+  text-align: left;
+  cursor: pointer;
+}
+.wybor-warstwy__pozycja[aria-pressed="true"] {
+  background: var(--akcent-jasny);
+  color: var(--akcent-hover);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .wybor-warstwy__pozycja:hover {
+    background: var(--akcent-jasny);
+  }
+}
+.wybor-warstwy__brak {
+  margin: var(--odstep-3);
+  color: var(--tekst-2);
+  font-size: var(--rozmiar-s);
+}
+@media (max-width: 1023.98px) /* bp-l */ {
+  .wybor-warstwy__panel {
+    top: calc(var(--wys-naglowka) + var(--odstep-2) + var(--cel-dotyku) + var(--odstep-2));
+    right: var(--odstep-3);
+    left: var(--odstep-3);
+    width: auto;
+  }
+}
