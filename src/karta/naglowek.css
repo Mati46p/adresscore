@@ -29,7 +29,7 @@
   text-decoration: none;
   color: var(--tekst);
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--rozmiar-l);
 }
 @media (hover: hover) {
   .logo:hover {
@@ -53,14 +53,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--rozmiar-m);
 }
 .krok {
   display: inline-flex;
   align-items: center;
   min-height: var(--cel-dotyku);
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--promien-pelny);
   border: 1px solid var(--ramka);
   color: var(--tekst-2);
   text-decoration: none;
