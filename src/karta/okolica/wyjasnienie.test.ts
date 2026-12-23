@@ -7,6 +7,9 @@ import {
   mocneISlabe,
   opisRozdzielczosci,
   opisWartosci,
+  rozbicieWedlugWplywu,
+  wplywTekst,
+  zdaniePodsumowania,
   zdanieWarstwy,
   znakowanePunkty,
 } from './wyjasnienie.ts'
@@ -202,4 +205,61 @@ test('powodPominiecia: kolejność powodów', () => {
   assert.equal(powodPominiecia({ ...baza, wartosc: null }), 'brak danych')
   assert.equal(powodPominiecia({ ...baza, kierunek: null }), 'bez kierunku, nie liczona')
   assert.equal(powodPominiecia(baza), 'nie liczona')
+})
+
+test('zdanie podsumowania: skrajne kategorie, a brak danych nigdy nie jest najsłabszy', () => {
+  const z = zdaniePodsumowania([
+    { nazwa: 'Transport', ocena: 82 },
+    { nazwa: 'Spokój', ocena: 41 },
+    { nazwa: 'Bezpieczeństwo', ocena: null },
+  ])
+  assert.equal(
+    z,
+    'Najwyżej wypada transport (82 na 100), najniżej spokój (41 na 100). Brak danych: bezpieczeństwo.',
+  )
+})
+
+test('zdanie podsumowania: brak ocen, jedna ocena i oceny zbliżone', () => {
+  assert.equal(
+    zdaniePodsumowania([{ nazwa: 'Spokój', ocena: null }]),
+    'Za mało danych, żeby podsumować ten adres.',
+  )
+  assert.match(
+    zdaniePodsumowania([
+      { nazwa: 'Spokój', ocena: 40 },
+      { nazwa: 'Transport', ocena: null },
+    ]),
+    /^Ocenić możemy tylko kategorię spokój \(40 na 100\)\. Brak danych: transport\.$/,
+  )
+  assert.equal(
+    zdaniePodsumowania([
+      { nazwa: 'Spokój', ocena: 62 },
+      { nazwa: 'Transport', ocena: 60 },
+    ]),
+    'Ocenione kategorie wypadają podobnie: od 60 do 62 na 100.',
+  )
+})
+
+test('rozbicie: liczone malejąco po |wpływie|, braki osobno, bez zer', () => {
+  const w = (id: string, ocena: number | null, waga: number, wagaUzytkownika = 2) =>
+    ({ id, ocena, waga, wagaUzytkownika, kategoria: 'spokoj' }) as never
+  const r = rozbicieWedlugWplywu(
+    [w('a', 60, 0.4), w('b', 10, 0.4), w('c', null, 0), w('d', 80, 0, 0)],
+    50,
+  )
+  assert.deepEqual(
+    r.liczone.map((p) => p.warstwa.id),
+    ['b', 'a'],
+  )
+  assert.deepEqual(
+    r.bezDanych.map((x) => x.id),
+    ['c'],
+  )
+  assert.deepEqual(
+    r.pozostale.map((x) => x.id),
+    ['d'],
+  )
+  assert.equal(wplywTekst(-16), '−16')
+  assert.equal(wplywTekst(3.14), '+3,1')
+  assert.equal(wplywTekst(0.04), '0')
 })

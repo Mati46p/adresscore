@@ -237,3 +237,63 @@ export function skladWyniku(wynik: WynikAdresu): SkladWyniku {
     kompletnosc,
   }
 }
+
+export interface OcenaKategorii {
+  nazwa: string
+  /** null = w wybranych warstwach kategorii nie ma danych pod tym adresem. */
+  ocena: number | null
+}
+
+/** Różnica ocen (po zaokrągleniu), od której wskazujemy najmocniejszą i najsłabszą kategorię. */
+const PROG_ZROZNICOWANIA = 5
+
+/**
+ * Jedno zdanie pod wynikiem, wyłącznie z ocen kategorii. Kategoria bez danych nigdy nie jest
+ * „najsłabsza” – jest nazwana jako brak.
+ */
+export function zdaniePodsumowania(kategorie: readonly OcenaKategorii[]): string {
+  const znane = kategorie.filter((k): k is { nazwa: string; ocena: number } => k.ocena !== null)
+  const braki = kategorie.filter((k) => k.ocena === null).map((k) => k.nazwa.toLowerCase())
+  const dopisek = braki.length > 0 ? ` Brak danych: ${braki.join(', ')}.` : ''
+  const posortowane = [...znane].sort((a, b) => b.ocena - a.ocena)
+  const [gora] = posortowane
+  const dol = posortowane.at(-1)
+  if (!gora || !dol) return 'Za mało danych, żeby podsumować ten adres.'
+  const g = Math.round(gora.ocena)
+  const d = Math.round(dol.ocena)
+  if (posortowane.length === 1) {
+    return `Ocenić możemy tylko kategorię ${gora.nazwa.toLowerCase()} (${g} na 100).${dopisek}`
+  }
+  if (g - d < PROG_ZROZNICOWANIA) {
+    const zakres = g === d ? `po ${g} na 100` : `od ${d} do ${g} na 100`
+    return `Ocenione kategorie wypadają podobnie: ${zakres}.${dopisek}`
+  }
+  return `Najwyżej wypada ${gora.nazwa.toLowerCase()} (${g} na 100), najniżej ${dol.nazwa.toLowerCase()} (${d} na 100).${dopisek}`
+}
+
+/**
+ * Rozbicie karty: warstwy liczone od największego |wpływu|; osobno wybrane warstwy, które do wyniku nie
+ * weszły (brak danych), i pozostałe, których użytkownik nie liczy. Kontekst ma własną sekcję.
+ */
+export function rozbicieWedlugWplywu(
+  warstwy: readonly RozbicieWarstwy[],
+  wynik: number | null,
+): { liczone: Wplyw[]; bezDanych: RozbicieWarstwy[]; pozostale: RozbicieWarstwy[] } {
+  const liczone = wplywy(warstwy, wynik)
+    .filter((p) => p.warstwa.kategoria !== 'kontekst')
+    .sort((a, b) => Math.abs(b.punkty) - Math.abs(a.punkty))
+  const uzyte = new Set(liczone.map((p) => p.warstwa.id))
+  const reszta = warstwy.filter((w) => w.kategoria !== 'kontekst' && !uzyte.has(w.id))
+  return {
+    liczone,
+    bezDanych: reszta.filter((w) => w.wagaUzytkownika > 0 && w.ocena === null),
+    pozostale: reszta.filter((w) => !(w.wagaUzytkownika > 0 && w.ocena === null)),
+  }
+}
+
+/** „+3,1”, „−0,4”, „0”: wpływ w punktach z jednym miejscem po przecinku. */
+export function wplywTekst(punkty: number): string {
+  const r = Math.round(punkty * 10) / 10
+  if (r === 0) return '0'
+  return `${r > 0 ? '+' : '−'}${liczbaPL(Math.abs(r))}`
+}
