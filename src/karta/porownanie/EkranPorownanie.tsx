@@ -10,12 +10,12 @@ import { udostepnienie } from '@/pomiar/pomiar.ts'
 import { filtryZBudzetem } from '@/wynik/budzet'
 import { useDane } from '@/wynik/dane'
 import { ocenFiltr, opisFiltru, type TwardyFiltr } from '@/wynik/filtry'
-import { kafelAdresuZPamieci, useAdresyKompakt } from '@/wynik/kafle'
+import { useKafleZPamieci } from '@/wynik/kafle'
 import { miejsceAdresu } from '@/wynik/miejsceAdresu'
 import type { RozbicieWarstwy } from '@/wynik/silnik'
 import { wynikAdresu } from '@/wynik/silnik'
 import { dodajDoPorownania, hrefDla, useStan, usunZPorownania } from '@/wynik/stan'
-import { useOkoliceKompaktu } from '@/wynik/startKompakt'
+import { useKompaktEkranu, useOkoliceKompaktu } from '@/wynik/startKompakt'
 import { MAKS_POROWNANIE } from '@/wynik/url'
 import { useWyniki } from '@/wynik/useWyniki'
 import {
@@ -30,7 +30,7 @@ import {
   werdykt,
 } from './model'
 import './porownanie.css'
-import { useAdresyWyszukiwarki, useKafleAdresow, useKompaktEkranu } from './useKompaktPorownania'
+import { useAdresyWyszukiwarki, useKafleAdresow } from './useKompaktPorownania'
 import { adresZKafla } from './zKafli'
 
 const KOLORY = ['#176448', '#bc6b38', '#4b67a1', '#9a5f91', '#697a2e']
@@ -344,7 +344,7 @@ export function EkranPorownanie() {
   const porownywane = stan.porownanie.slice(0, MAKS_POROWNANIE)
   useKafleAdresow(hk, porownywane, !pelne)
   // Subskrypcja: ekran odświeża się, gdy kafle dochodzą do pamięci.
-  useAdresyKompakt(porownywane)
+  const kafle = useKafleZPamieci(porownywane)
   const okoliceKompakt = useOkoliceKompaktu(hk, !pelne)
   const adresyKompakt = useAdresyWyszukiwarki(hk, !pelne && poleAktywne)
   const [status, ustawStatus] = useState('')
@@ -387,7 +387,7 @@ export function EkranPorownanie() {
       : hk.stan === 'gotowe'
         ? porownywane.flatMap((i, pozycja) => {
             // Te same funkcje silnika i filtrów co dla pełnych danych, na wartościach kafla adresu.
-            const z = adresZKafla(kafelAdresuZPamieci(i), i, stan.wagi, stan.kierunki, filtryRazem)
+            const z = adresZKafla(kafle[pozycja] ?? null, i, stan.wagi, stan.kierunki, filtryRazem)
             return z ? [{ ...z, i, pozycja }] : []
           })
         : []

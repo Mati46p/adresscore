@@ -27,6 +27,7 @@ import {
   rozpakuj,
 } from './kompakt.ts'
 import { type StanDanychHeksow, useDaneHeksow } from './kompaktBiezacy.ts'
+import { przegladMenedzer } from './przeglad.ts'
 import type { Skala } from './silnik.ts'
 import {
   linkCzekaNaSlownik,
@@ -278,7 +279,11 @@ export function useStartKompakt(pelneGotowe: boolean): StanDanychHeksow {
               .catch((e: unknown) => console.warn('Kafle wybranych adresów niedostępne', e))
         }
       },
-      (e: unknown) => console.warn('Słownik id adresów niedostępny', e),
+      (e: unknown) => {
+        console.warn('Słownik id adresów niedostępny', e)
+        // Link z id adresu bez słownika czekałby bez końca: adres rozwiążą wtedy pełne dane.
+        if (aktualne && linkCzekaNaSlownik()) pozwolNaPelneDane()
+      },
     )
     return () => {
       aktualne = false
@@ -292,4 +297,17 @@ export function useStartKompakt(pelneGotowe: boolean): StanDanychHeksow {
   }, [stanKompaktu])
 
   return hk
+}
+
+/**
+ * Kompakt bieżącego miasta dla ekranu spoza Szukaj (karta okolicy, Porównanie). `useStartKompakt` tylko
+ * czyta wpis przeglądu, a zamawia go mapa na Szukaj; ekran otwarty prosto z linku musi zamówić go sam,
+ * inaczej czeka bez końca. Zamawiamy bez warstw: te ekrany nie rysują mapy heksów.
+ */
+export function useKompaktEkranu(pelne: boolean): StanDanychHeksow {
+  const miasto = useStan((s) => s.miasto)
+  useEffect(() => {
+    przegladMenedzer.zazadaj(miasto, new Map())
+  }, [miasto])
+  return useStartKompakt(pelne)
 }

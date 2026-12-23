@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { PoleZapytajOAdres } from '@/ai/PoleZapytajOAdres'
 import { liczba, opisAdresu } from '@/karta/adres'
 import { KATEGORIE, type KategoriaId, type PlikOkolic } from '@/kontrakty'
@@ -26,7 +26,7 @@ import {
   useStan,
   ustawTryb,
 } from '@/wynik/stan'
-import { useOkoliceKompaktu, useStartKompakt } from '@/wynik/startKompakt'
+import { useKompaktEkranu, useOkoliceKompaktu } from '@/wynik/startKompakt'
 import { useWynikAdresu } from '@/wynik/useWyniki'
 import { czyWarstwaWyborow } from '@/wynik/wybory'
 import { Etykieta } from './Etykieta'
@@ -60,10 +60,10 @@ export function EkranOkolica() {
   const dane = useDane()
   const stan = useStan((s) => s)
   const pelne = dane.stan === 'gotowe'
-  // Bez pełnych danych karta stoi na kompakcie (#247, B7b): meta i słownik id podpina `useStartKompakt`,
+  // Bez pełnych danych karta stoi na kompakcie (#247, B7b): meta i słownik id podpina `useKompaktEkranu`,
   // adres, rozbicie wyniku i sąsiedzi przychodzą z kafli na żądanie, okolice z pliku bocznego. Pełne dane
   // otwiera tylko stary kompakt bez rozszerzeń albo kafel, którego nie da się znaleźć.
-  const hk = useStartKompakt(pelne)
+  const hk = useKompaktEkranu(pelne)
   const okoliceKompakt = useOkoliceKompaktu(hk, !pelne)
   const okolice = pelne ? dane.okolice : okoliceKompakt
   useKafelWybranego(stan.wybrany)
@@ -86,9 +86,7 @@ export function EkranOkolica() {
   if (czekam) {
     return (
       <main className="tresc okol">
-        <p className="komunikat" role="status">
-          Wczytuję dane…
-        </p>
+        <Wczytywanie />
       </main>
     )
   }
@@ -228,6 +226,36 @@ export function EkranOkolica() {
       </p>
       {okolice && miejsce.rodzaj !== 'zapas' && <ZrodlaOkolicy miejsce={miejsce} plik={okolice} />}
     </main>
+  )
+}
+
+/** Po tylu ms czekania na dane karta przyznaje, że trwa to za długo, i daje wyjście. */
+const DLUGIE_WCZYTYWANIE_MS = 10_000
+
+function Wczytywanie() {
+  const [dlugo, setDlugo] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setDlugo(true), DLUGIE_WCZYTYWANIE_MS)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div className="komunikat" role="status">
+      {dlugo ? (
+        <>
+          <p>Dane tego adresu wczytują się dłużej niż zwykle. Sprawdź połączenie z internetem.</p>
+          <button
+            type="button"
+            className="przycisk-glowny"
+            data-cel="ponow-wczytanie"
+            onClick={() => location.reload()}
+          >
+            Spróbuj ponownie
+          </button>
+        </>
+      ) : (
+        'Wczytuję dane…'
+      )}
+    </div>
   )
 }
 

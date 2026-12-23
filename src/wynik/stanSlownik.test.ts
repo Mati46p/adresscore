@@ -28,6 +28,8 @@ test('resolverZId z kolejnością kompaktu: indeks to pozycja w adresy.json', ()
   assert.equal(r.idDlaIndeksu(0), 'b')
   assert.equal(r.idDlaIndeksu(2), 'a')
   assert.equal(r.idDlaIndeksu(7), null)
+  // Pełna lista w kolejności adresy.json: z niej rozwiązuje się skrót z `/adres/<slug>`.
+  assert.deepEqual(r.wszystkieId, ['b', 'c', 'a'])
 })
 
 test('podlaczMeta liczy wagi bez słownika, a id z linku czekają na podlaczSlownik', () => {

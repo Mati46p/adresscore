@@ -6,23 +6,8 @@ import { pozwolNaPelneDane } from '@/wynik/dane'
 import { przypnijAdresy, wczytajKafleAdresow, wczytajMapeAdresow } from '@/wynik/kafle'
 import { type IndeksKompaktu, rozpakuj } from '@/wynik/kompakt'
 import type { StanDanychHeksow } from '@/wynik/kompaktBiezacy'
-import { przegladMenedzer } from '@/wynik/przeglad'
-import { useStan } from '@/wynik/stan'
-import { useStartKompakt, wczytajSkaleKafli } from '@/wynik/startKompakt'
+import { wczytajSkaleKafli } from '@/wynik/startKompakt'
 import { adresyZSzukaj, kolejnoscZMapy } from './zKafli'
-
-/**
- * Kompakt bieżącego miasta dla ekranu spoza Szukaj. Wpis przeglądu (indeks, manifest, podstawa) zamawiamy
- * bez żadnych warstw – porównanie nie rysuje mapy, więc nie ściąga heksów. Dalej jak Szukaj: meta warstw
- * i słownik id do stanu, a kompakt bez rozszerzeń otwiera bramkę pełnych danych.
- */
-export function useKompaktEkranu(pelne: boolean): StanDanychHeksow {
-  const miasto = useStan((s) => s.miasto)
-  useEffect(() => {
-    przegladMenedzer.zazadaj(miasto, new Map())
-  }, [miasto])
-  return useStartKompakt(pelne)
-}
 
 /**
  * Trzyma w pamięci kafle adresów porównania (przypięte w LRU) i dociąga brakujące. Stary `id.bin` bez

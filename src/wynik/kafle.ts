@@ -9,7 +9,6 @@ import { cellToParent, latLngToCell } from 'h3-js'
 import { useSyncExternalStore } from 'react'
 import { adresWKliknietymHeksie } from '../karta/wyszukiwarka/heks.ts'
 import type { Adres, WskaznikMeta } from '../kontrakty/index.ts'
-import { miasto, type SlugMiasta } from '../kontrakty/miasta.ts'
 import {
   type IndeksKompaktu,
   type KafelKompaktu,
@@ -348,34 +347,30 @@ function subskrybuj(cb: () => void) {
 }
 const migawka = () => wersja
 
-/** Katalog danych miasta; `import.meta.env` bywa nieobecne pod `node --test`. */
-function bazaMiasta(slug: SlugMiasta): string {
-  const m = miasto(slug)
-  const rdzen = `${import.meta.env?.BASE_URL ?? '/'}dane`
-  return m.katalog ? `${rdzen}/${m.katalog}` : rdzen
+/*
+ * Pamięć kafli jest mutowalna, a React Compiler zapamiętuje odczyty według argumentów hooka. Odczyt
+ * mapy w ciele hooka zostałby więc na zawsze przy pierwszym `null` (#251). Dlatego hooki biorą wartość
+ * wprost z migawki albo przekazują numer wersji jako argument odczytu.
+ */
+const kafelZIndeksu = (i: number | null) => (i === null ? null : (poI.get(i) ?? null))
+
+function adresZIndeksu(i: number | null): Adres | null {
+  const k = kafelZIndeksu(i)
+  return k && i !== null ? (k.adresy[k.pozycje.get(i) as number] ?? null) : null
 }
 
-/**
- * Kafel z pamięci i, gdy go brak, start pobierania (idempotentny dzięki deduplikacji). Zwraca null
- * do czasu wczytania; błędy łyka (karta zostaje bez danych, a ponowne wyrenderowanie ponawia pobranie).
- */
-export function useKafel(
-  slug: SlugMiasta,
-  wpis: KafelKompaktu | null,
-  skale: SkaleKafli | null,
-): KafelGotowy | null {
-  useSyncExternalStore(subskrybuj, migawka, migawka)
-  if (!wpis || !skale) return null
-  const baza = bazaMiasta(slug)
-  const k = kafelZPamieci(baza, wpis)
-  if (!k) wczytajKafel(baza, wpis, skale).catch(() => {})
-  return k
+function adresyWWersji(is: readonly number[], _wersja: number): Adres[] {
+  return adresyZPamieci(is)
+}
+
+function kafleWWersji(is: readonly number[], _wersja: number): (KafelGotowy | null)[] {
+  return is.map(kafelZIndeksu)
 }
 
 /** Kafel z adresem o pozycji `i` (w pamięci) albo null; odświeża się, gdy kafel dojdzie. */
 export function useKafelAdresu(i: number | null): KafelGotowy | null {
-  useSyncExternalStore(subskrybuj, migawka, migawka)
-  return i === null ? null : (poI.get(i) ?? null)
+  const odczyt = () => kafelZIndeksu(i)
+  return useSyncExternalStore(subskrybuj, odczyt, odczyt)
 }
 
 /** Adresy o pozycjach `is`, których kafle są teraz w pamięci (bez subskrypcji – dla handlerów po `await`). */
@@ -389,19 +384,18 @@ export function adresyZPamieci(is: readonly number[]): Adres[] {
 
 /** Adresy o pozycjach `is`, których kafle są w pamięci (kolejność jak w `is`; reszta odpada). */
 export function useAdresyKompakt(is: readonly number[]): Adres[] {
-  useSyncExternalStore(subskrybuj, migawka, migawka)
-  return adresyZPamieci(is)
+  const w = useSyncExternalStore(subskrybuj, migawka, migawka)
+  return adresyWWersji(is, w)
 }
 
-/** Kafel z adresem `i`, jeśli jest w pamięci (bez subskrypcji; wołać po hooku, który odświeża komponent). */
-export function kafelAdresuZPamieci(i: number): KafelGotowy | null {
-  return poI.get(i) ?? null
+/** Kafle adresów `is` w tej samej kolejności (null, gdy kafla nie ma w pamięci); odświeża się, gdy dojdą. */
+export function useKafleZPamieci(is: readonly number[]): (KafelGotowy | null)[] {
+  const w = useSyncExternalStore(subskrybuj, migawka, migawka)
+  return kafleWWersji(is, w)
 }
 
 /** Adres o pozycji `i`, jeśli jego kafel jest już w pamięci; inaczej null. */
 export function useAdresKompakt(i: number | null): Adres | null {
-  useSyncExternalStore(subskrybuj, migawka, migawka)
-  if (i === null) return null
-  const k = poI.get(i)
-  return k ? (k.adresy[k.pozycje.get(i) as number] ?? null) : null
+  const odczyt = () => adresZIndeksu(i)
+  return useSyncExternalStore(subskrybuj, odczyt, odczyt)
 }

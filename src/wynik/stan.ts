@@ -661,6 +661,7 @@ export function resolverZId(
   if (!kolejnosc) throw new Error('id.bin bez sekcji kolejnosc: słownik z kompaktu niedostępny')
   const poId = new Map(dekodowaneId.map((id, j) => [id, kolejnosc[j] as number]))
   let odwrotna: Map<number, number> | null = null
+  let wszystkie: string[] | null = null
   const pozycja = (i: number): number | undefined => {
     if (!odwrotna) {
       odwrotna = new Map()
@@ -673,6 +674,15 @@ export function resolverZId(
     idDlaIndeksu: (i) => {
       const j = pozycja(i)
       return j === undefined ? null : (dekodowaneId[j] ?? null)
+    },
+    // Leniwie: pełnej listy w kolejności adresy.json potrzebuje tylko wejście z `/adres/<slug>`.
+    get wszystkieId() {
+      if (!wszystkie) {
+        wszystkie = new Array<string>(dekodowaneId.length).fill('')
+        for (let j = 0; j < dekodowaneId.length; j++)
+          wszystkie[kolejnosc[j] as number] = dekodowaneId[j] as string
+      }
+      return wszystkie
     },
   }
 }
@@ -928,6 +938,12 @@ function sciezkaStanu(s: StanAplikacji): string {
       const adres = adresyStanu[s.wybrany]
       const slug = adres && slugAdresu(adres)
       if (slug) return `/adres/${slug}`
+      // Bez pełnych danych nie ma z czego złożyć sluga, ale wejście ze strony SEO już go ma: ścieżka tego
+      // samego adresu zostaje, zamiast zmieniać się na hash i gubić podgląd udostępnionego linku.
+      const id = idAdresu(s.wybrany)
+      const sciezka = typeof location === 'undefined' ? '' : location.pathname
+      if (id && sciezka.startsWith('/adres/') && hashZeSluga(sciezka) === hashAdresu(id))
+        return sciezka
     }
     if (s.ekran === 'katalog') return '/katalog'
   }
