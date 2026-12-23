@@ -266,6 +266,26 @@ export function kafelAdresu(
   return null
 }
 
+const plikiId = new WeakMap<IndeksKompaktu, Promise<Awaited<ReturnType<typeof rozpakuj>>>>()
+
+/**
+ * Rozpakowany `id.bin`: jedno pobranie na indeks kompaktu. Potrzebują go i słownik id (link), i mapa
+ * kafli; ma ok. 2 MB, więc drugie pobranie wydłużało otwarcie karty z linku.
+ */
+export function wczytajPlikId(
+  baza: string,
+  indeks: IndeksKompaktu,
+  pobierz: (url: string) => Promise<ArrayBuffer | Uint8Array> = domyslnePobranie,
+) {
+  let p = plikiId.get(indeks)
+  if (!p) {
+    p = pobierz(`${baza}/kompakt/${indeks.id.plik}`).then(rozpakuj)
+    p.catch(() => plikiId.delete(indeks))
+    plikiId.set(indeks, p)
+  }
+  return p
+}
+
 const mapyAdresow = new WeakMap<IndeksKompaktu, Promise<Int32Array | null>>()
 
 /**
@@ -280,7 +300,7 @@ export function wczytajMapeAdresow(
   let p = mapyAdresow.get(indeks)
   if (!p) {
     p = (async () => {
-      const r = await rozpakuj(await pobierz(`${baza}/kompakt/${indeks.id.plik}`))
+      const r = await wczytajPlikId(baza, indeks, pobierz)
       const kolejnosc = kolejnoscId(r)
       if (!kolejnosc) return null
       const odwrotna = new Int32Array(kolejnosc.length).fill(-1)

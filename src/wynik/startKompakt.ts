@@ -18,13 +18,12 @@ import {
 } from '@/kontrakty'
 import { type JednostkaGeoJson, type OkolicaNaMapie, okolicaNaMapie } from '@/mapa/okolica/granice'
 import { daneJesliGotowe, pozwolNaPelneDane } from './dane.ts'
-import { type SkaleKafli, skaleKafli, wczytajKafleAdresow } from './kafle.ts'
+import { type SkaleKafli, skaleKafli, wczytajKafleAdresow, wczytajPlikId } from './kafle.ts'
 import {
   dekodujId,
   type IndeksKompaktu,
   kolejnoscId,
   type PlikOkolicKompaktu,
-  rozpakuj,
 } from './kompakt.ts'
 import { type StanDanychHeksow, useDaneHeksow } from './kompaktBiezacy.ts'
 import { przegladMenedzer } from './przeglad.ts'
@@ -93,9 +92,7 @@ const slownikiObietnice = new WeakMap<IndeksKompaktu, Promise<ReturnType<typeof 
 /** Resolver id adresów z `id.bin` (indeks w adresy.json ↔ id). */
 export function wczytajSlownikId(slug: SlugMiasta, indeks: IndeksKompaktu) {
   return zCache(slownikiObietnice, indeks, async () => {
-    const r = await rozpakuj(
-      await (await pobierz(plikKompaktu(slug, indeks.id.plik))).arrayBuffer(),
-    )
+    const r = await wczytajPlikId(bazaDanych(slug), indeks)
     // Bez `kolejnosc` (kompakt sprzed rozszerzenia) resolverZId rzuca: ekran wraca do pełnych danych.
     return resolverZId(dekodujId(r), kolejnoscId(r) ?? undefined)
   })
@@ -309,5 +306,11 @@ export function useKompaktEkranu(pelne: boolean): StanDanychHeksow {
   useEffect(() => {
     przegladMenedzer.zazadaj(miasto, new Map())
   }, [miasto])
-  return useStartKompakt(pelne)
+  const hk = useStartKompakt(pelne)
+  const indeks = !pelne && hk.stan === 'gotowe' ? hk.indeks : null
+  useEffect(() => {
+    // Skale potrzebuje każdy kafel: ruszają razem ze słownikiem id, a nie dopiero po nim. Błąd zgłosi kafel.
+    if (indeks) wczytajSkaleKafli(miasto, indeks).catch(() => {})
+  }, [indeks, miasto])
+  return hk
 }
