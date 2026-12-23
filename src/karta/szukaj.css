@@ -733,14 +733,7 @@
   color: var(--tekst-3);
   font-size: var(--rozmiar-s);
 }
-.plakietka-wyniku[data-poziom="sredni"] {
-  background: var(--plakietka-srednia);
-}
 /* Najniższy poziom jest jasny, więc liczba dostaje ciemne pismo (kontrast). */
-.plakietka-wyniku[data-poziom="niski"] {
-  background: var(--plakietka-niska);
-  color: var(--tekst);
-}
 .szukaj-ranking .ranking-ulica .ranking-ulica__dodaj {
   position: relative;
   width: var(--cel-dotyku);

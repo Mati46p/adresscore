@@ -44,7 +44,7 @@ export interface Przeglad {
    * wczytał, jest niedostępny albo pełne dane już są.
    */
   biezaceR10: ReadonlyMap<string, number | null> | null
-  /** Podpis legendy: „Wynik tej okolicy” albo nazwa warstwy. */
+  /** Podpis legendy: „Wynik okolicy” albo nazwa warstwy. */
   podpis: string
   /**
    * Prostokąt wszystkich GOTOWYCH miast. Rośnie z każdym doczytanym miastem, więc kamera ustawiona
@@ -94,7 +94,7 @@ interface Wynik<T> {
   wynik: T
 }
 
-const NAZWA_WYNIKU = 'Wynik tej okolicy'
+const NAZWA_WYNIKU = 'Wynik okolicy'
 
 function skrot(liczone: readonly Liczona[]): string {
   return liczone.map((l) => `${l.id}:${l.kierunek}:${l.waga}`).join('|')

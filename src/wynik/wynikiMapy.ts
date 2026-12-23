@@ -19,7 +19,7 @@ export interface WynikiMapy {
   liczbaWykluczonych: number
   liczbaNiewiadomych: number
   liczbaAdresow: number
-  /** Podpis legendy: nazwa wskaźnika albo „Wynik tej okolicy". */
+  /** Podpis legendy: nazwa wskaźnika albo „Wynik okolicy". */
   podpis: string
   /** Wybranej warstwy nie ma w danych miasta (jak `Wyniki.brakWarstwy`). */
   brakWarstwy: boolean
@@ -133,7 +133,7 @@ export function policzWynikiMapy(
     liczbaNiewiadomych,
     liczbaAdresow,
     // Jak w `useWyniki`: nazwa tylko dla warstwy, którą miasto zna; inaczej legendę nazywa przegląd.
-    podpis: meta ? meta.nazwa : 'Wynik tej okolicy',
+    podpis: meta ? meta.nazwa : 'Wynik okolicy',
     brakWarstwy: warstwa !== 'wynik' && !meta,
     filtryGotowe,
     filtryBlad,

@@ -123,7 +123,7 @@ export interface MapaKrakowaProps {
   odstepDolny?: number
   /** h3 r10 → wynik 0–100; null = brak danych (szary). */
   heksy: ReadonlyMap<string, number | null>
-  /** Np. „Wynik tej okolicy" – nagłówek legendy. */
+  /** Np. „Wynik okolicy" – nagłówek legendy. */
   podpisWarstwy: string
   /** Znacznik wybranego adresu + lot kamery do niego. */
   wybrany?: { lon: number; lat: number } | null

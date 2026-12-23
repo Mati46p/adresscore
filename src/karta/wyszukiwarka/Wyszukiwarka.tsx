@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { produktowe } from '@/pomiar/pomiar.ts'
 import { useMiasto } from '@/wynik/miastoDanych'
+import { podpisDlaMieszkanca } from '@/wynik/miejsceAdresu'
 import type { Adres } from '../../kontrakty/index.ts'
 import { MIASTO_DOMYSLNE } from '../../kontrakty/miasta.ts'
 import type { PlikOkolic } from '../../kontrakty/okolice.ts'
@@ -243,7 +244,7 @@ export function Wyszukiwarka({
               onClick={() => wybierz(k)}
             >
               <span className="wysz-tytul">{w.tytul}</span>
-              <span className="wysz-opis">{spojnyOpis(w.opis)}</span>
+              <span className="wysz-opis">{spojnyOpis(podpisDlaMieszkanca(w.opis))}</span>
             </li>
           ))}
       </ul>

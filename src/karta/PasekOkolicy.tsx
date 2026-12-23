@@ -1,4 +1,4 @@
-import { URL_PRAW_OSM } from '@/wynik/miejsceAdresu'
+import { podpisDlaMieszkanca, URL_PRAW_OSM } from '@/wynik/miejsceAdresu'
 import { type WybranaOkolica, zdanieBezObrysu, zdanieOSM } from './okolicaWybrana'
 import { spojnyOpis } from './wyszukiwarka/szukajOkolic'
 
@@ -24,7 +24,11 @@ export function PasekOkolicy({ okolica, onZamknij }: Props) {
           <span className="wybrana-okolica__etykieta">Okolica</span>
           <strong className="wybrana-okolica__nazwa">{miejsce.nazwa}</strong>
         </p>
-        {miejsce.opis && <span className="wybrana-okolica__opis">{spojnyOpis(miejsce.opis)}</span>}
+        {miejsce.opis && (
+          <span className="wybrana-okolica__opis">
+            {spojnyOpis(podpisDlaMieszkanca(miejsce.opis))}
+          </span>
+        )}
         {zdanieOsm && (
           <p className="wybrana-okolica__uwaga">
             {zdanieOsm}{' '}

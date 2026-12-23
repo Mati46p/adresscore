@@ -11,6 +11,7 @@ import {
   miejsceAdresu,
   miejsceOkolicy,
   opisZrodelOkolic,
+  podpisDlaMieszkanca,
   URL_PRAW_OSM,
   zdaniePotocznych,
   zrodlaOkolic,
@@ -450,5 +451,21 @@ describe('miejsceAdresu na prawdziwych danych', {
       assert.ok(x.nazwa.length > 0 && x.nazwa.length < 60, x.nazwa)
       assert.match(x.dataDanych, /^\d{4}-\d{2}-\d{2}$/)
     }
+  })
+})
+
+describe('podpisDlaMieszkanca', () => {
+  it('zdejmuje numer jednostki SIM, a resztę zostawia', () => {
+    assert.equal(
+      podpisDlaMieszkanca('jednostka SIM I.2, dzielnica I Stare Miasto · 12 adresów'),
+      'dzielnica I Stare Miasto · 12 adresów',
+    )
+    assert.equal(
+      podpisDlaMieszkanca(
+        'nazwa z OpenStreetMap · Zwierzyniec (jednostka SIM VII.3, dzielnica VII)',
+      ),
+      'nazwa z OpenStreetMap · Zwierzyniec (dzielnica VII)',
+    )
+    assert.equal(podpisDlaMieszkanca('miejscowość, gmina Liszki'), 'miejscowość, gmina Liszki')
   })
 })

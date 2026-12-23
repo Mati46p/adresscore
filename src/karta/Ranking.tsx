@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { MIASTO_DOMYSLNE } from '@/kontrakty'
 import { pozwolNaPelneDane, useDane } from '@/wynik/dane'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
 import { useMiasto } from '@/wynik/miastoDanych'
 import { opisZrodelOkolic } from '@/wynik/miejsceAdresu'
 import { rankingUlic } from '@/wynik/rankingUlic'
@@ -13,9 +14,10 @@ import { useWynikiMapy } from '@/wynik/useWynikiMapy'
 import { liczba, opisAdresu } from './adres'
 
 /** Poziom koloru plakietki: wysoki / średni / niski wynik (kolory z tokenów, liczba zawsze obok). */
-function poziomWyniku(wynik: number | null | undefined): 'wysoki' | 'sredni' | 'niski' {
-  if (wynik === null || wynik === undefined || Number.isNaN(wynik)) return 'niski'
-  return wynik >= 75 ? 'wysoki' : wynik >= 70 ? 'sredni' : 'niski'
+/** Ten sam kolor, który miejsce ma na mapie (#254); liczba stoi zawsze obok. */
+function stylPlakietki(wynik: number | null | undefined) {
+  const k = kolorWyniku(wynik === undefined || Number.isNaN(wynik) ? null : wynik)
+  return { background: k.tlo, color: k.tekst }
 }
 
 /**
@@ -66,7 +68,7 @@ export function Ranking({ nazwaWarstwy }: { nazwaWarstwy: string }) {
             {wstepne.map((ulica) => (
               <li className="ranking-ulica" key={ulica.slug}>
                 <span className="pozycja-wyniku">
-                  <span className="plakietka-wyniku" data-poziom={poziomWyniku(ulica.wynik)}>
+                  <span className="plakietka-wyniku" style={stylPlakietki(ulica.wynik)}>
                     {liczba(ulica.wynik)}
                   </span>
                   <span className="ranking-ulica__opis">
@@ -147,7 +149,7 @@ export function Ranking({ nazwaWarstwy }: { nazwaWarstwy: string }) {
                     }
                   >
                     {/* Liczba zawsze widoczna; kolor to tylko trzeci poziom, bez znaczenia samego koloru. */}
-                    <span className="plakietka-wyniku" data-poziom={poziomWyniku(ulica.wynik)}>
+                    <span className="plakietka-wyniku" style={stylPlakietki(ulica.wynik)}>
                       {liczba(ulica.wynik)}
                     </span>
                     <span className="ranking-ulica__opis">

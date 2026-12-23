@@ -1,9 +1,16 @@
 // Podsumowanie wybranego adresu: wynik, okolica i główne czynniki bez opisów. Pełny rachunek jest na karcie.
 // Dwa warianty: karta w rogu mapy (desktop, z ×) i sekcja na górze arkusza (telefon, bez ×).
 import { useState } from 'react'
-import type { MiejsceAdresu } from '@/wynik/miejsceAdresu'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
+import { type MiejsceAdresu, podpisDlaMieszkanca } from '@/wynik/miejsceAdresu'
 import { useWynikAdresu } from '@/wynik/useWyniki'
-import { liczbyWarstw, mocneISlabe, type Wplyw, znakowanePunkty } from './okolica/wyjasnienie'
+import {
+  liczbyWarstw,
+  mocneISlabe,
+  type Wplyw,
+  zdanieCzynnika,
+  znakowanePunkty,
+} from './okolica/wyjasnienie'
 
 interface Props {
   indeks: number
@@ -43,6 +50,7 @@ export function MiniKarta({
   if (!wynik || (wariant === 'mapa' && zamkniety === indeks)) return null
 
   const { zDanymi, razem } = liczbyWarstw(wynik.warstwy)
+  const kolor = kolorWyniku(wynik.wynik)
   const Znacznik = wariant === 'mapa' ? 'aside' : 'section'
 
   return (
@@ -65,7 +73,11 @@ export function MiniKarta({
         {ogloszenie}
       </span>
       <div className="mini-karta__gora">
-        <span className="mini-karta__plakietka mono" data-brak={wynik.wynik === null || undefined}>
+        <span
+          className="mini-karta__plakietka mono"
+          data-brak={wynik.wynik === null || undefined}
+          style={{ background: kolor.tlo, color: kolor.tekst }}
+        >
           {wynik.wynik === null ? '–' : Math.round(wynik.wynik)}
         </span>
         <div className="mini-karta__opis">
@@ -77,7 +89,7 @@ export function MiniKarta({
               ) : (
                 <>
                   Okolica: <strong>{miejsce.nazwa}</strong>
-                  {miejsce.podpis && `, ${miejsce.podpis}`}
+                  {miejsce.podpis && `, ${podpisDlaMieszkanca(miejsce.podpis)}`}
                 </>
               )}
             </span>
@@ -152,7 +164,7 @@ function Lista({
             <span className={`mini-karta__pkt mini-karta__pkt--${wariant} mono`}>
               {znakowanePunkty(p.punkty)}
             </span>
-            <span className="mini-karta__czynnik">{p.warstwa.meta.nazwa}</span>
+            <span className="mini-karta__czynnik">{zdanieCzynnika(p.warstwa)}</span>
           </li>
         ))}
       </ul>

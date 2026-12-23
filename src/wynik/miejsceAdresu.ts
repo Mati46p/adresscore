@@ -123,6 +123,14 @@ export function miejsceAdresu(
   return miejsceOkolicy(okolice, o.id) ?? zapas(adres)
 }
 
+/**
+ * Podpis okolicy dla mieszkańca: bez numeru jednostki SIM, który nic mu nie mówi (#254).
+ * „jednostka SIM I.2, dzielnica I Stare Miasto · 12 adresów” → „dzielnica I Stare Miasto · 12 adresów”.
+ */
+export function podpisDlaMieszkanca(podpis: string): string {
+  return podpis.replace(/jednostka SIM [^\s,·)]+(?:,\s*|\s*·\s*)?/, '')
+}
+
 /** „nazwa”, „nazwy”, „nazw” po liczebniku: 1 nazwa, 2 nazwy, 5 nazw, 12 nazw, 22 nazwy. */
 function odmianaNazw(n: number): 'nazwa' | 'nazwy' | 'nazw' {
   if (n === 1) return 'nazwa'
