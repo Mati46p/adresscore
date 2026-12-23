@@ -187,7 +187,8 @@ export function ArkuszDolny({ stan, onStan, etykieta, naglowek, children, onOdst
 
     // Pointer (mysz, rysik, dotyk) na uchwycie i nagłówku.
     const wDol = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as Element).closest(POLE)) return
+      // Lista podpowiedzi w nagłówku przewija się sama, nie ciągnie arkusza.
+      if (e.button !== 0 || (e.target as Element).closest(`${POLE}, [role="listbox"]`)) return
       poczatek(e.clientY)
     }
     const wRuchu = (e: PointerEvent) => {

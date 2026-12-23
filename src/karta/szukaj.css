@@ -61,35 +61,25 @@
   inset: 0;
 }
 
-/* Pasek warstw pływa nad mapą (lewy górny róg): pigułki 44 px, przewijane poziomo bez paska. */
+/* Wybór warstwy mapy pływa nad nią (lewy górny róg). */
 .pasek-warstw {
   position: absolute;
   z-index: var(--z-mapa-pasek);
   top: var(--odstep-3);
   left: var(--odstep-3);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--odstep-2);
   max-width: calc(100% - 396px);
-  /* Zapas wokół pigułek, żeby overflow nie uciął cienia i obrysu fokusu. */
-  padding: var(--odstep-1);
-  margin: calc(-1 * var(--odstep-1));
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-}
-.pasek-warstw::-webkit-scrollbar {
-  display: none;
 }
 .pasek-warstw .seg {
-  flex: none;
   min-height: var(--cel-dotyku);
+  max-width: 100%;
   padding: 0 var(--odstep-4);
   border-radius: var(--promien-pelny);
   box-shadow: var(--cien-1);
   font-size: var(--rozmiar-s);
   font-weight: 500;
-  white-space: nowrap;
-  scroll-snap-align: start;
 }
 /* Ustawienia mapy (krycie, warstwy) schodzą pod pasek warstw. */
 .slot-mapy .mapa-ustawienia {
@@ -137,6 +127,7 @@
   z-index: var(--z-mapa-pasek);
   bottom: calc(var(--arkusz-odstep, 0px) + var(--odstep-4));
   left: 50%;
+  width: max-content;
   max-width: calc(100% - 2 * var(--odstep-3));
   padding: var(--odstep-2) var(--odstep-3);
   transform: translateX(-50%);
@@ -150,6 +141,19 @@
   pointer-events: none;
   transition: bottom var(--czas) var(--krzywa);
 }
+/* Telefon: podpowiedź stoi na całą szerokość dołu, więc legenda i atrybucja idą nad nią. */
+@media (max-width: 1023.98px) /* bp-l */ {
+  .slot-mapy:has(.heksy-podpowiedz) .maplibregl-ctrl-bottom-left,
+  .slot-mapy:has(.heksy-podpowiedz) .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--arkusz-odstep, 0px) + 60px);
+  }
+  /* Powiadomienie na chwilę zajmuje ich miejsce: chowamy, zamiast nakładać. */
+  .szukaj:has(.powiadomienie) .maplibregl-ctrl-bottom-left,
+  .szukaj:has(.powiadomienie) .maplibregl-ctrl-bottom-right {
+    visibility: hidden;
+  }
+}
+
 /* Pigułka stoi na środku dołu: legenda i przyciski mapy zostają nad nią. */
 .slot-mapy:has(.heksy-pasek) .maplibregl-ctrl-bottom-left,
 .slot-mapy:has(.heksy-pasek) .maplibregl-ctrl-bottom-right {
@@ -235,6 +239,19 @@
   background: var(--tekst-3);
 }
 
+/* Arkusz zwinięty z wybranym adresem pokazuje sam wynik – pole wraca po rozwinięciu. */
+.arkusz[data-stan="zwiniety"] .mini-karta ~ .arkusz-szukanie {
+  display: none;
+}
+.arkusz__naglowek .mini-karta--arkusz {
+  gap: var(--odstep-3);
+  margin-bottom: var(--odstep-3);
+}
+.arkusz__tresc > .mini-karta__czynniki {
+  margin-bottom: var(--odstep-4);
+  font-size: var(--rozmiar-s);
+}
+
 /* Telefon i tablet: mapa na cały ekran pod nagłówkiem, strona się nie przewija – przewija się tylko treść arkusza. */
 @media (max-width: 1023.98px) /* bp-l */ {
   .szukaj {
@@ -248,8 +265,6 @@
     top: var(--odstep-2);
     right: var(--odstep-3);
     max-width: none;
-    /* Przycięcie przy prawej krawędzi sygnalizuje, że pasek się przewija. */
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
   .slot-mapy .mapa-ustawienia {
     top: calc(var(--odstep-2) + var(--cel-dotyku) + var(--odstep-3));

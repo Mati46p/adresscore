@@ -43,6 +43,10 @@
   padding: 0 var(--odstep-4) calc(var(--odstep-3) + env(safe-area-inset-bottom));
   touch-action: none;
 }
+/* Nagłówek ma `touch-action: none` (gest arkusza), a lista podpowiedzi musi dać się przewinąć palcem. */
+.arkusz__naglowek [role="listbox"] {
+  touch-action: pan-y;
+}
 .arkusz__tresc {
   position: relative;
   flex: 1;
