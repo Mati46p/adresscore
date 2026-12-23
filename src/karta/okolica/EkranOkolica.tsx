@@ -7,6 +7,7 @@ import { udostepnienie } from '@/pomiar/pomiar.ts'
 import { useDane } from '@/wynik/dane'
 import { useAdresKompakt } from '@/wynik/kafle'
 import { useKafelWybranego } from '@/wynik/kartaKompakt'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
 import { trybLekki } from '@/wynik/lekki'
 import {
   type MiejsceAdresu,
@@ -43,9 +44,11 @@ import {
   opisWartosci,
   powodPominiecia,
   type Wplyw,
+  zdanieCzynnika,
   zdanieWarstwy,
   znakowanePunkty,
 } from './wyjasnienie'
+import { nazwaDlaMieszkanca } from './zdaniaWarstw'
 import './okolica.css'
 
 const KATEGORIE_WYNIKU = (Object.keys(KATEGORIE) as KategoriaId[]).filter(
@@ -225,6 +228,9 @@ export function EkranOkolica() {
         Kategoria bez danych jest szara i nigdy nie liczy się jako zero.
       </p>
       {okolice && miejsce.rodzaj !== 'zapas' && <ZrodlaOkolicy miejsce={miejsce} plik={okolice} />}
+      {miejsce.potoczne.length > 0 && (
+        <p className="okol-przypis">Nazwy osiedli: © OpenStreetMap contributors, licencja ODbL.</p>
+      )}
     </main>
   )
 }
@@ -333,7 +339,7 @@ function Naglowek({
           <div
             className="okol-pierscien"
             style={{
-              background: `conic-gradient(var(--akcent) 0 ${procent}%, #e3e7e9 ${procent}% 100%)`,
+              background: `conic-gradient(${kolorWyniku(wynik.wynik).tlo} 0 ${procent}%, #e3e7e9 ${procent}% 100%)`,
             }}
           >
             <div className="okol-pierscien-srodek">
@@ -354,7 +360,7 @@ function Naglowek({
                 <>
                   <span className="okol-miejsce-etykieta">Okolica</span>
                   <strong className="okol-miejsce-nazwa">{miejsce.nazwa}</strong>
-                  {miejsce.podpis && <span>{miejsce.podpis}</span>}
+                  {miejsce.podpis && <span>{podpisDlaMieszkanca(miejsce.podpis)}</span>}
                 </>
               )}
               {atrapa && <span className="atrapa">dane przykładowe</span>}
@@ -399,7 +405,7 @@ function Naglowek({
         <div className="okol-okolica-opis">
           {potoczne && <p>{potoczne}</p>}
           {miejsce.uwagi.map((uwaga) => (
-            <p key={uwaga}>{uwaga}</p>
+            <p key={uwaga}>{uwaga.replace(/ SIM(?![\p{L}])/gu, '')}</p>
           ))}
         </div>
       )}
@@ -444,10 +450,7 @@ function PasekKategorii({ nazwa, ocena }: { nazwa: string; ocena: number | null 
       ) : (
         <>
           <span className="okol-pasek">
-            <span
-              className={ocena >= 60 ? 'okol-wyp-dobry' : 'okol-wyp-slaby'}
-              style={{ width: `${Math.round(ocena)}%` }}
-            />
+            <span style={{ width: `${Math.round(ocena)}%`, background: kolorWyniku(ocena).tlo }} />
           </span>
           <span className="mono okol-kat-liczba">{liczba(ocena)}</span>
         </>
@@ -477,8 +480,12 @@ function Strony({
             {znakowanePunkty(p.punkty)}
           </span>
           <div className="okol-strona-tekst">
-            <span className="okol-strona-nazwa">{p.warstwa.meta.nazwa}</span>
-            <span className="okol-strona-opis">{zdanieWarstwy(p.warstwa)}</span>
+            <span className="okol-strona-nazwa">{zdanieCzynnika(p.warstwa)}</span>
+            <span className="okol-strona-opis">
+              {nazwaDlaMieszkanca(p.warstwa.meta.nazwa)}
+              {/* Próg z normy zostaje przy fakcie: sama liczba µg nie mówi, czy to dużo. */}
+              {p.warstwa.meta.norma && `: ${zdanieWarstwy(p.warstwa)}`}
+            </span>
           </div>
         </div>
       ))}
@@ -489,7 +496,8 @@ function Strony({
 function Zrodla({ w }: { w: RozbicieWarstwy }) {
   const m = w.meta
   return (
-    <span className="okol-zrodlo">
+    <details className="okol-zrodlo">
+      <summary>Źródło danych</summary>
       {m.zrodla.map((z) => {
         const warunkiUrl = z.licencja.match(/https:\/\/[^\s)]+/)?.[0]
         const warunkiOpis = warunkiUrl ? z.licencja.replace(warunkiUrl, '').trim() : z.licencja
@@ -515,7 +523,7 @@ function Zrodla({ w }: { w: RozbicieWarstwy }) {
       <span className="okol-rozdz">rozdzielczość: {opisRozdzielczosci(m)}</span>
       <span className="okol-metoda">przetworzenie przez adresscore: {m.opis}</span>
       {m.atrapa && <span className="atrapa">dane przykładowe</span>}
-    </span>
+    </details>
   )
 }
 
@@ -547,7 +555,7 @@ function Rozbicie({ warstwy, wynik }: { warstwy: RozbicieWarstwy[]; wynik: numbe
             {warstwy.map((w) => (
               <tr key={w.id}>
                 <td>
-                  <span className="okol-warstwa-nazwa">{w.meta.nazwa}</span>
+                  <span className="okol-warstwa-nazwa">{nazwaDlaMieszkanca(w.meta.nazwa)}</span>
                   <span className="okol-warstwa-wartosc mono">{opisWartosci(w)}</span>
                   <Zrodla w={w} />
                 </td>
@@ -581,10 +589,7 @@ function KomorkaOceny({ w }: { w: RozbicieWarstwy }) {
   return (
     <span className="okol-ocena">
       <span className="okol-pasek">
-        <span
-          className={w.ocena >= 60 ? 'okol-wyp-dobry' : 'okol-wyp-slaby'}
-          style={{ width: `${Math.round(w.ocena)}%` }}
-        />
+        <span style={{ width: `${Math.round(w.ocena)}%`, background: kolorWyniku(w.ocena).tlo }} />
       </span>
       <span className="mono">{liczba(w.ocena)}</span>
     </span>
@@ -616,7 +621,7 @@ function NaCoDzien({
         {warstwy.map((w) => (
           <div key={w.id} className="okol-fakt">
             <dt>
-              {w.meta.nazwa}
+              {nazwaDlaMieszkanca(w.meta.nazwa)}
               <Zrodla w={w} />
             </dt>
             <dd>
@@ -635,6 +640,11 @@ function NaCoDzien({
   )
 }
 
+/** Podpis okolicy bez numeru jednostki SIM: „jednostka SIM I.2, dzielnica …” → „dzielnica …”. */
+function podpisDlaMieszkanca(podpis: string): string {
+  return podpis.replace(/^jednostka SIM[^,]*(, |$)/, '')
+}
+
 /**
  * Skąd okolica adresu i dlaczego nazwy osiedli nie są przypisane do adresu (etl/okolice.md).
  * Nazwy OSM wymagają atrybucji, więc stoi tu „© OpenStreetMap contributors” i licencja ODbL.
@@ -642,7 +652,8 @@ function NaCoDzien({
 function ZrodlaOkolicy({ miejsce, plik }: { miejsce: MiejsceAdresu; plik: PlikOkolic }) {
   const zrodla = zrodlaOkolic(plik)
   return (
-    <p className="okol-przypis">
+    <details className="okol-przypis okol-zrodla-okolicy">
+      <summary>Skąd nazwa okolicy</summary>
       Okolica adresu to{' '}
       {miejsce.rodzaj === 'sim'
         ? 'jednostka SIM, czyli część Krakowa z podziału Systemu Informacji Miejskiej, w której leży punkt adresowy.'
@@ -660,10 +671,7 @@ function ZrodlaOkolicy({ miejsce, plik }: { miejsce: MiejsceAdresu; plik: PlikOk
         </Fragment>
       ))}
       .
-      {miejsce.potoczne.length > 0 &&
-        zrodla.some((z) => z.osm) &&
-        ' Nazwy osiedli: © OpenStreetMap contributors, licencja ODbL.'}
-    </p>
+    </details>
   )
 }
 

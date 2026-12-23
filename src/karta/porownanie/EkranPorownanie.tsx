@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { liczba, opisAdresu } from '@/karta/adres'
+import { opisRozdzielczosci, zdanieCzynnika } from '@/karta/okolica/wyjasnienie'
+import { etykietaDlaMieszkanca, nazwaDlaMieszkanca } from '@/karta/okolica/zdaniaWarstw'
 import { PanelFiltrow } from '@/karta/panel/PanelFiltrow'
 import { etykietaKierunku } from '@/karta/panel/preferencje'
 import { Wyszukiwarka } from '@/karta/wyszukiwarka/Wyszukiwarka'
@@ -11,6 +13,7 @@ import { filtryZBudzetem } from '@/wynik/budzet'
 import { useDane } from '@/wynik/dane'
 import { ocenFiltr, opisFiltru, type TwardyFiltr } from '@/wynik/filtry'
 import { useKafleZPamieci } from '@/wynik/kafle'
+import { kolorWyniku } from '@/wynik/kolorWyniku'
 import { miejsceAdresu } from '@/wynik/miejsceAdresu'
 import type { RozbicieWarstwy } from '@/wynik/silnik'
 import { wynikAdresu } from '@/wynik/silnik'
@@ -37,11 +40,22 @@ const KOLORY = ['#176448', '#bc6b38', '#4b67a1', '#9a5f91', '#697a2e']
 
 const PUSTE_ADRESY: Adres[] = []
 
-const POMIAR = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 })
-
-function opisPomiaru(w: RozbicieWarstwy | undefined): string {
+/** Fakt do komórki tabeli: nazwa warstwy stoi już w nagłówku wiersza, więc jej nie powtarzamy. */
+function faktKomorki(w: RozbicieWarstwy | undefined): string {
   if (!w || w.wartosc === null) return 'Brak danych'
-  return `${POMIAR.format(w.wartosc)}${w.meta.jednostka ? ` ${w.meta.jednostka}` : ''}`
+  const zdanie = zdanieCzynnika(w)
+  const przedrostek = `${nazwaDlaMieszkanca(w.meta.nazwa)}: `
+  return zdanie.startsWith(przedrostek) ? zdanie.slice(przedrostek.length) : zdanie
+}
+
+/** Wynik na tle w kolorze mapy; liczba stoi w środku, więc kolor nie jest jedynym nośnikiem. */
+function Plakietka({ wynik }: { wynik: number | null }) {
+  const { tlo, tekst } = kolorWyniku(wynik)
+  return (
+    <span className="porownanie-plakietka" style={{ background: tlo, color: tekst }}>
+      {liczba(wynik)}
+    </span>
+  )
 }
 
 function TabelaAtrybutow({
@@ -60,7 +74,7 @@ function TabelaAtrybutow({
   // Okolice z pliku ma tylko Kraków (jednostki SIM i miejscowości obwarzanka, D8, #223); inne miasta pokazują
   // dzielnicę albo gminę z adresu (miejsceAdresu: zapas), więc podpis wiersza mówi to, co jest w komórkach.
   const podpisOkolicy = zPlikuOkolic
-    ? 'Jednostka SIM w Krakowie, miejscowość poza nim'
+    ? 'Część miasta w Krakowie, miejscowość poza nim'
     : 'Dzielnica albo gmina adresu'
   return (
     <section
@@ -104,7 +118,9 @@ function TabelaAtrybutow({
               {okolice.map((o) => (
                 <td key={o.id}>
                   <strong>{o.miejsce?.nazwa ?? 'Brak danych'}</strong>
-                  {o.miejsce?.opis && <small>{o.miejsce.opis}</small>}
+                  {o.miejsce?.opis && (
+                    <small>{o.miejsce.opis.replace(/^jednostka SIM[^,·]*(, | · )/, '')}</small>
+                  )}
                 </td>
               ))}
             </tr>
@@ -115,7 +131,7 @@ function TabelaAtrybutow({
               {okolice.map((o) => (
                 <td key={o.id}>
                   <strong>
-                    {liczba(o.wynik.wynik)}
+                    <Plakietka wynik={o.wynik.wynik} />
                     {o.wynik.litera ? ` / ${o.wynik.litera}` : ''}
                   </strong>
                   <small>Dostępność danych: {Math.round(o.wynik.pewnosc * 100)}%</small>
@@ -133,15 +149,17 @@ function TabelaAtrybutow({
                 ...grupa.map((w) => (
                   <tr key={w.id}>
                     <th scope="row">
-                      {w.meta.nazwa}
-                      <small>
-                        {w.meta.zrodla.map((z) => z.nazwa).join(', ') || 'Źródło niepodane'} ·{' '}
-                        {w.meta.rozdzielczosc}
-                        {w.meta.rozmiar ? ` ${w.meta.rozmiar}` : ''}
-                        {w.meta.zrodla[0]?.dataDanych
-                          ? ` · stan ${w.meta.zrodla[0].dataDanych}`
-                          : ''}
-                      </small>
+                      {nazwaDlaMieszkanca(w.meta.nazwa)}
+                      <details className="porownanie-zrodlo">
+                        <summary>Źródło danych</summary>
+                        <small>
+                          {w.meta.zrodla.map((z) => z.nazwa).join(', ') || 'Źródło niepodane'} ·{' '}
+                          {opisRozdzielczosci(w.meta)}
+                          {w.meta.zrodla[0]?.dataDanych
+                            ? ` · stan ${w.meta.zrodla[0].dataDanych}`
+                            : ''}
+                        </small>
+                      </details>
                       <small>
                         Waga {w.wagaUzytkownika}/4 ·{' '}
                         {w.kierunek ? etykietaKierunku(w.meta, w.kierunek) : 'Bez kierunku oceny'}
@@ -152,16 +170,23 @@ function TabelaAtrybutow({
                       const pomiar = o.wynik.warstwy.find((x) => x.id === w.id)
                       return (
                         <td key={o.id}>
-                          <strong>{opisPomiaru(pomiar)}</strong>
-                          {pomiar?.etykieta && <small>{pomiar.etykieta}</small>}
+                          <strong>{faktKomorki(pomiar)}</strong>
+                          {pomiar?.etykieta && (
+                            <small>{etykietaDlaMieszkanca(pomiar.etykieta)}</small>
+                          )}
                           <small>
                             {pomiar?.liczona
                               ? pomiar.ocena === null
                                 ? 'Ocena: brak danych'
-                                : `Ocena: ${liczba(pomiar.ocena)}/100`
+                                : null
                               : pomiar?.wagaUzytkownika === 0
                                 ? 'Pominięte w wyniku (waga 0)'
                                 : 'Informacyjnie – bez wpływu na wynik'}
+                            {pomiar?.liczona && pomiar.ocena !== null && (
+                              <>
+                                Ocena: <Plakietka wynik={pomiar.ocena} /> na 100
+                              </>
+                            )}
                             {pomiar?.niedostepny ? ' · warstwa niedostępna' : ''}
                           </small>
                         </td>
@@ -198,7 +223,7 @@ function TabelaAtrybutow({
                               ? 'Nie spełnia'
                               : 'Nie wiadomo'}
                         </strong>
-                        <small>{opisPomiaru(pomiar)}</small>
+                        <small>{faktKomorki(pomiar)}</small>
                       </td>
                     )
                   })}
@@ -580,7 +605,7 @@ export function EkranPorownanie() {
                             {o.nazwa}
                           </a>
                           <strong>
-                            {liczba(o.wynik.wynik)}
+                            <Plakietka wynik={o.wynik.wynik} />
                             {o.wynik.litera ? ` / ${o.wynik.litera}` : ''}
                           </strong>
                           <span>

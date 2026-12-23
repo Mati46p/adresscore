@@ -252,6 +252,25 @@
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+.porownanie-plakietka {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 1px 7px;
+  border-radius: 7px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.porownanie-zrodlo summary {
+  min-height: var(--cel-dotyku);
+  display: flex;
+  align-items: center;
+  color: var(--tekst-2);
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .porownanie-werdykt p {
   margin: 0 0 8px;
 }

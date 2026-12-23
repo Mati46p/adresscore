@@ -2,6 +2,7 @@ import { liczba } from '@/karta/adres'
 import { KATEGORIE } from '@/kontrakty'
 import type { WynikAdresu } from '@/wynik/silnik'
 import { liczbaPL, opisWartosci, skladWyniku } from './wyjasnienie'
+import { nazwaDlaMieszkanca } from './zdaniaWarstw'
 
 const PROC = (v: number) => `${liczbaPL(Math.round(v * 10) / 10)}%`
 const PKT = (v: number) => liczbaPL(Math.round(v * 10) / 10)
@@ -121,7 +122,9 @@ export function JakLiczymy({
                           <ul>
                             {k.warstwy.map((w) => (
                               <li key={w.warstwa.id}>
-                                <span className="okol-warstwa-nazwa">{w.warstwa.meta.nazwa}</span>
+                                <span className="okol-warstwa-nazwa">
+                                  {nazwaDlaMieszkanca(w.warstwa.meta.nazwa)}
+                                </span>
                                 <span className="okol-warstwa-wartosc mono">
                                   {opisWartosci(w.warstwa)}
                                 </span>
@@ -148,7 +151,9 @@ export function JakLiczymy({
             <ul className="okol-jak-pominiete">
               {sklad.pominiete.map((p) => (
                 <li key={p.warstwa.id}>
-                  <span className="okol-warstwa-nazwa">{p.warstwa.meta.nazwa}</span>
+                  <span className="okol-warstwa-nazwa">
+                    {nazwaDlaMieszkanca(p.warstwa.meta.nazwa)}
+                  </span>
                   <span className="okol-kat-brak">{p.powod}</span>
                 </li>
               ))}
