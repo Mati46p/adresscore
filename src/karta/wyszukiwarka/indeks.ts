@@ -7,7 +7,7 @@ export interface Wynik {
   i: number
   /** „Grodzka 52” – ulica (albo miejscowość, gdy brak ulicy) i numer. */
   tytul: string
-  /** „I Stare Miasto, 31-001” – dzielnica albo gmina, potem kod. */
+  /** „I Stare Miasto, 31-001” – dzielnica, wieś z gminą albo gmina, potem kod. */
   opis: string
   wynik: number
 }
@@ -17,6 +17,8 @@ interface Ulica {
   tokeny: string[]
   /** Tokeny miejscowości i gminy – do zawężania zapytań typu „Wieliczka Kościuszki 3”. */
   miejsc: string[]
+  /** Miejscowość z gminą – klucz do `wielkoscMiejsc`. */
+  miejsce: string
   /** Pozycje w tablicy adresów (nie Adres.i). */
   pozycje: number[]
   nry: string[]
@@ -30,6 +32,8 @@ export interface Indeks {
   slowa: Map<string, number[]>
   slownik: string[]
   slownikMiejsc: string[]
+  /** Miejscowość z gminą → liczba adresów. */
+  wielkoscMiejsc: Map<string, number>
 }
 
 // Skróty ignorowane po obu stronach (w zapytaniu i w nazwach ulic), więc „ul. Grodzka”
@@ -99,11 +103,14 @@ export function zbudujIndeks(adresy: Adres[]): Indeks {
   const slowa = new Map<string, number[]>()
   const slownikMiejsc = new Set<string>()
   const nrCache = new Map<string, string>()
+  const wielkoscMiejsc = new Map<string, number>()
 
   for (let pozycja = 0; pozycja < adresy.length; pozycja++) {
     const a = adresy[pozycja]
     if (!a) continue
     const klucz = `${a.ulica ?? ''}|${a.miejscowosc}|${a.teryt}`
+    const miejsce = `${a.miejscowosc}|${a.gmina}`
+    wielkoscMiejsc.set(miejsce, (wielkoscMiejsc.get(miejsce) ?? 0) + 1)
     let id = poKluczu.get(klucz)
     if (id === undefined) {
       id = ulice.length
@@ -112,7 +119,7 @@ export function zbudujIndeks(adresy: Adres[]): Indeks {
       const tokeny = tokenyUlicy(nazwa)
       const miejsc = [...tokenizuj(a.miejscowosc), ...tokenizuj(a.gmina)]
       for (const m of miejsc) slownikMiejsc.add(m)
-      ulice.push({ nazwa, tokeny, miejsc, pozycje: [], nry: [] })
+      ulice.push({ nazwa, tokeny, miejsc, miejsce, pozycje: [], nry: [] })
       for (const t of new Set(tokeny)) {
         const lista = slowa.get(t)
         if (lista) lista.push(id)
@@ -129,7 +136,14 @@ export function zbudujIndeks(adresy: Adres[]): Indeks {
     u.pozycje.push(pozycja)
     u.nry.push(nr)
   }
-  return { adresy, ulice, slowa, slownik: [...slowa.keys()], slownikMiejsc: [...slownikMiejsc] }
+  return {
+    adresy,
+    ulice,
+    slowa,
+    slownik: [...slowa.keys()],
+    slownikMiejsc: [...slownikMiejsc],
+    wielkoscMiejsc,
+  }
 }
 
 /** Czy a i b różnią się o najwyżej jedną edycję (wstawienie, usunięcie, zamiana, przestawienie). */
@@ -266,10 +280,14 @@ function przebieg(
     const pokrycie = Math.min(1, slowaUlicy.length / u.tokeny.length)
     ulice.push({ id, wynik: suma / mapy.length + 0.5 * pokrycie })
   }
+  const wielkosc = (id: number) => ind.wielkoscMiejsc.get((ind.ulice[id] as Ulica).miejsce) ?? 0
+  // Przy równym dopasowaniu wygrywa większa miejscowość: „Długa 10” w Krakowie ma być przed wsiami
+  // z tą samą ulicą, inaczej Enter otwierał adres w Bukowie.
   ulice.sort(
     (a, b) =>
       b.wynik - a.wynik ||
       (ind.ulice[a.id] as Ulica).tokeny.length - (ind.ulice[b.id] as Ulica).tokeny.length ||
+      wielkosc(b.id) - wielkosc(a.id) ||
       a.id - b.id,
   )
   const najlepsze = ulice.slice(0, LIMIT_ULIC)
@@ -325,7 +343,9 @@ export function tytulAdresu(a: Adres): string {
 }
 
 export function opisAdresu(a: Adres): string {
-  const miejsce = a.dzielnica ?? a.gmina
+  // Nazwa wsi, nie sama gmina: „Lipowa 3” jest w pięciu wsiach gminy Mogilany.
+  const wies = a.ulica && a.miejscowosc !== a.gmina ? `${a.miejscowosc}, gmina ${a.gmina}` : a.gmina
+  const miejsce = a.dzielnica ?? wies
   return a.kod ? `${miejsce}, ${a.kod}` : miejsce
 }
 

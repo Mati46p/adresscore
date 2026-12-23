@@ -319,6 +319,10 @@
   .mapa-krakowa .maplibregl-ctrl-zoom-out {
     display: none;
   }
+  /* Rozwinięty podpis źródeł zajmuje całą szerokość dołu mapy: legenda i skala stają nad nim. */
+  .mapa-krakowa:has(.maplibregl-ctrl-attrib.maplibregl-compact-show) .maplibregl-ctrl-scale {
+    margin-bottom: 58px;
+  }
   /* Zwinięta atrybucja to sam okrągły przycisk „i” 44 px, bez białego pola wokół. */
   .mapa-krakowa .maplibregl-ctrl-attrib.maplibregl-compact {
     min-width: var(--cel-dotyku);

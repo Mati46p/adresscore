@@ -133,6 +133,23 @@ test('brak trafień i puste zapytania', () => {
   assert.deepEqual(szukaj(zbudujIndeks([]), 'grodzka'), [])
 })
 
+test('ta sama ulica i numer: większa miejscowość pierwsza, wieś podpisana nazwą', () => {
+  const wi = zbudujIndeks([
+    adres(0, 'Długa', '10', 'Buków', 'Mogilany'),
+    adres(1, 'Długa', '10', 'Libertów', 'Mogilany'),
+    adres(2, 'Długa', '10'),
+    adres(3, 'Długa', '12'),
+    adres(4, 'Grodzka', '1'),
+  ])
+  assert.deepEqual(
+    szukaj(wi, 'Długa 10').map((w) => w.opis),
+    ['I Stare Miasto, 31-001', 'Buków, gmina Mogilany, 32-020', 'Libertów, gmina Mogilany, 32-020'],
+  )
+  assert.equal(szukaj(wi, 'Długa')[0]?.i, 2)
+  // Jawna miejscowość nadal wygrywa z wielkością.
+  assert.equal(szukaj(wi, 'Buków Długa 10')[0]?.i, 0)
+})
+
 test('opis: dzielnica albo gmina, potem kod', () => {
   assert.equal(szukaj(ind, 'grodzka 1')[0]?.opis, 'I Stare Miasto, 31-001')
   assert.equal(szukaj(ind, 'Wieliczka 17')[0]?.opis, 'Wieliczka, 32-020')
