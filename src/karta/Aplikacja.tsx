@@ -178,7 +178,7 @@ function Powloka() {
       {ekran === 'katalog' && <KatalogAdresow />}
       <Suspense
         fallback={
-          <main className="tresc">
+          <main className="tresc tresc--ladowanie">
             <p className="komunikat" role="status">
               Wczytuję ekran…
             </p>

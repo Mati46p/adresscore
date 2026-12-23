@@ -3,6 +3,8 @@
   max-width: 1080px;
   margin: 0 auto;
   padding: 32px 24px 64px;
+  /* Stopka pod ekranem od pierwszej klatki: tabela i zastrzeżenia dochodzą po wczytaniu (CLS). */
+  min-height: 100dvh;
   color: var(--tekst);
   line-height: 1.55;
 }

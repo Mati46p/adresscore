@@ -82,9 +82,14 @@
   box-sizing: border-box;
 }
 html,
-body,
-#root {
+body {
   margin: 0;
+  min-height: 100%;
+}
+/* Bez `margin` i w `content-box`: strony SEO (/katalog, /metoda) mają własny, wyśrodkowany `#root`,
+   a arkusz aplikacji dochodzi do nich przed Reactem i nie może go przesuwać (CLS). */
+#root {
+  box-sizing: content-box;
   min-height: 100%;
 }
 body {

@@ -1,3 +1,8 @@
+/* Ekran ładowany leniwie: stopka czeka pod ekranem, zamiast skakać, gdy treść się pojawi (CLS). */
+.tresc--ladowanie {
+  min-height: 100dvh;
+}
+
 /* Komunikat powłoki pod nagłówkiem (#223): link z miastem spoza rejestru. Informacja, nie błąd, więc
    tonacja ostrzeżenia z tokenów (kontrast tekstu 7a3e08 na fbebdd mierzony w przeglądarce, T061). */
 .komunikat--info {
