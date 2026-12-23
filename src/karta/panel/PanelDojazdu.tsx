@@ -119,7 +119,7 @@ export function PanelDojazdu() {
         </h2>
         <p className="panel-uwaga">
           Wpisz adres celu (praca, szkoła). Policzymy planowy czas komunikacją miejską z adresu
-          wybranego na mapie i z heksów w porównaniu.
+          wybranego na mapie i z miejsc w porównaniu.
         </p>
         {dane.stan === 'blad' ? (
           <p className="panel-uwaga" role="status">
@@ -156,7 +156,7 @@ export function PanelDojazdu() {
       </h2>
       <p className="panel-uwaga">
         Wpisz adres celu (praca, szkoła). Policzymy planowy czas komunikacją miejską z adresu
-        wybranego na mapie i z heksów w porównaniu.
+        wybranego na mapie i z miejsc w porównaniu.
       </p>
       {adresCelu ? (
         <p className="dojazd-cel__cel">
@@ -179,7 +179,9 @@ export function PanelDojazdu() {
         </select>
       </label>
       {adresCelu && !skad.length && (
-        <p className="panel-uwaga">Kliknij heks na mapie, żeby zobaczyć czas z tego miejsca.</p>
+        <p className="panel-uwaga">
+          Wybierz na mapie miejsce, z którego chcesz dojechać – pokażemy czas.
+        </p>
       )}
       {adresCelu && skad.length > 0 && (
         <ul className="dojazd-cel__lista" aria-live="polite">
