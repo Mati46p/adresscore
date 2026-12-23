@@ -678,12 +678,13 @@
 .mini-karta__cta,
 .mini-karta__drugi {
   min-height: 48px;
-  padding: 0 var(--odstep-4);
+  padding: 0 var(--odstep-3);
   border: 1px solid var(--ramka-pola);
   border-radius: var(--promien);
   background: var(--powierzchnia);
   color: var(--tekst);
   font: 600 var(--rozmiar-m) var(--font);
+  white-space: nowrap;
   cursor: pointer;
 }
 .mini-karta__cta {
