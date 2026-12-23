@@ -563,8 +563,8 @@ export function EkranSzukaj() {
 
   const filtryPanel = (
     <div className="szukaj-filtry" role="group" aria-label="Filtry" data-sekcja="szukaj-filtry">
-      <PoleOpiszSiebie />
       <PanelFiltrow />
+      <PoleOpiszSiebie />
       <PanelBudzetu />
       <PanelDojazdu />
       <WyborMiasta

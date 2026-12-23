@@ -101,3 +101,11 @@ export function rozpoznajProfil<T extends string>(
   }
   return preferowanyPasuje && najmniej > 0 ? preferowany : najlepszy
 }
+
+/**
+ * Czy od zapisu `dawne` nic się w wagach nie zmieniło. Po wartościach, nie po referencji: doczytanie danych
+ * przelicza profil i daje nowy obiekt z tymi samymi wagami (ewentualnie z wagami nowych warstw).
+ */
+export function teSameWagi(dawne: Wagi, biezace: Wagi): boolean {
+  return Object.entries(dawne).every(([id, waga]) => biezace[id] === waga)
+}
