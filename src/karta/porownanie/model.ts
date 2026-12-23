@@ -71,7 +71,7 @@ export function priorytety(okolicy: readonly OkolicaPorownania[]): Record<Katego
   ) as Record<KategoriaId, number>
 }
 
-export function ranking(okolicy: readonly OkolicaPorownania[]): OkolicaPorownania[] {
+export function ranking<T extends OkolicaPorownania>(okolicy: readonly T[]): T[] {
   return [...okolicy].sort((a, b) => {
     const av = a.wynik.wynik
     const bv = b.wynik.wynik
@@ -107,4 +107,57 @@ export function punktyRadaru(wartosci: readonly (number | null)[], promien = 140
       return `${(RADAR_X + Math.cos(kat) * r).toFixed(1)},${(RADAR_Y + Math.sin(kat) * r).toFixed(1)}`
     })
     .join(' ')
+}
+
+/** Poniżej tylu punktów wyniku różnica między adresami to szum (jak w mocnych i słabych stronach). */
+const PROG_ROZNICY = 0.5
+
+export interface RoznicaWarstwy {
+  warstwa: RozbicieWarstwy
+  /** Rozpiętość wpływu w punktach wyniku między adresami z oceną. */
+  punkty: number
+  /** Id adresów z najwyższą oceną; dwa i więcej to remis na górze. */
+  najlepsi: readonly string[]
+}
+
+/**
+ * Warstwy liczone, którymi adresy istotnie się różnią, od największej różnicy. Porównujemy tylko adresy
+ * z oceną: brak danych nie wygrywa i nie przegrywa. `bezPorownania` = warstwy, w których ocenę ma mniej
+ * niż dwa adresy.
+ */
+export function roznice(okolicy: readonly OkolicaPorownania[]): {
+  roznice: RoznicaWarstwy[]
+  bezPorownania: number
+} {
+  const lista: RoznicaWarstwy[] = []
+  let bezPorownania = 0
+  if (okolicy.length < 2) return { roznice: lista, bezPorownania }
+  for (const warstwa of okolicy[0]!.wynik.warstwy) {
+    if (warstwa.meta.kategoria === 'kontekst' || warstwa.wagaUzytkownika <= 0) continue
+    const znane = okolicy.flatMap((o) => {
+      const w = o.wynik.warstwy.find((x) => x.id === warstwa.id)
+      return w && w.ocena !== null ? [{ id: o.id, ocena: w.ocena, waga: w.waga }] : []
+    })
+    if (znane.length < 2) {
+      bezPorownania++
+      continue
+    }
+    const oceny = znane.map((z) => z.ocena)
+    const max = Math.max(...oceny)
+    const waga = znane.reduce((s, z) => s + z.waga, 0) / znane.length
+    const punkty = waga * (max - Math.min(...oceny))
+    if (punkty < PROG_ROZNICY) continue
+    const najlepsi = znane.filter((z) => Math.round(z.ocena) === Math.round(max)).map((z) => z.id)
+    lista.push({ warstwa, punkty, najlepsi })
+  }
+  lista.sort((a, b) => b.punkty - a.punkty)
+  return { roznice: lista, bezPorownania }
+}
+
+/** Miejsce w rankingu po wyniku widocznym na karcie (zaokrąglonym): równe liczby = to samo miejsce. */
+export function miejscaRankingu(okolicy: readonly OkolicaPorownania[]): (number | null)[] {
+  const wyniki = ranking(okolicy).map((o) =>
+    o.wynik.wynik === null ? null : Math.round(o.wynik.wynik),
+  )
+  return wyniki.map((w) => (w === null ? null : wyniki.indexOf(w) + 1))
 }
