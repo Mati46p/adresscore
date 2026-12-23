@@ -56,8 +56,8 @@
 /* Pasek narzędzi: szukaj, sortuj, filtry */
 .katalog-narzedzia {
   position: sticky;
-  /* Lepki jest sam nagłówek (pasek serwisów odjeżdża ze stroną), więc pod nim, bez przerwy. */
-  top: calc(var(--wys-naglowka) - var(--wys-paska-serwisow));
+  /* Pod lepkim nagłówkiem, bez przerwy. */
+  top: var(--wys-naglowka);
   z-index: var(--z-mapa-kontrolki);
   display: flex;
   flex-wrap: wrap;

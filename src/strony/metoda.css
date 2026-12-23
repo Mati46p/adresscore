@@ -295,16 +295,6 @@
   margin-top: 32px;
 }
 
-/* Link „Metoda i źródła" w nagłówku: wygląd jak aktywny krok. */
-.krok-metoda {
-  margin-left: 8px;
-}
-.krok[aria-current="page"] {
-  background: var(--akcent);
-  border-color: var(--akcent);
-  color: var(--powierzchnia);
-}
-
 @media (max-width: 1023.98px) /* bp-l */ {
   .met {
     padding: 20px 16px 48px;

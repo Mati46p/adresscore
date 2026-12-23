@@ -97,14 +97,13 @@ function ListaSerwisow({ zLogo }: { zLogo: boolean }) {
   )
 }
 
-/** Pasek nad nagłówkiem (od 1024 px; niżej CSS go chowa, a linki są w panelu menu). */
-export function PasekSerwisow() {
+/** Serwisy współpracujące i „Dla dziennikarzy” w stopce (od 1024 px; niżej CSS je chowa, są w menu). */
+function Partnerzy() {
   return (
-    <nav className="serwisy" aria-labelledby="serwisy-h">
-      <h2 id="serwisy-h" className="serwisy-tytul">
-        Serwisy współpracujące
-      </h2>
+    <nav className="stopka-partnerzy" aria-labelledby="serwisy-h">
+      <h2 id="serwisy-h">Serwisy współpracujące</h2>
       <ListaSerwisow zLogo />
+      <Dziennikarze />
     </nav>
   )
 }
@@ -115,12 +114,12 @@ export function SerwisyWMenu() {
     <nav className="naglowek-serwisy" aria-labelledby="serwisy-menu-h">
       <h2 id="serwisy-menu-h">Serwisy współpracujące</h2>
       <ListaSerwisow zLogo={false} />
+      <Dziennikarze />
     </nav>
   )
 }
 
-/** Przycisk „Dla dziennikarzy” w nagłówku. */
-export function PrzyciskDziennikarze() {
+function Dziennikarze() {
   return (
     <a
       className="dziennikarze"
@@ -136,7 +135,7 @@ export function PrzyciskDziennikarze() {
 }
 
 /**
- * Linki prawne do sekcji Metody. Wariant „stopka” (domyślny) to stopka na dole ekranu;
+ * Stopka: partnerzy i linki prawne do sekcji Metody. Wariant „stopka” (domyślny) to stopka na dole ekranu;
  * wariant „panel” jest do wstawienia w panel ekranu Szukaj (bez tła i marginesów, małe pismo).
  */
 export function StopkaPrawna({ wariant = 'stopka' }: { wariant?: 'stopka' | 'panel' }) {
@@ -146,7 +145,8 @@ export function StopkaPrawna({ wariant = 'stopka' }: { wariant?: 'stopka' | 'pan
     <footer
       className={wariant === 'panel' ? 'stopka-prawna stopka-prawna--panel' : 'stopka-prawna'}
     >
-      <ul>
+      <Partnerzy />
+      <ul className="stopka-prawne">
         {PRAWNE.map((p) => (
           <li key={p.id}>
             <a href={hrefMetody} onClick={(e) => doSekcji(e, p.id)}>

@@ -20,7 +20,7 @@ import {
 import { sciezkaKanoniczna, tytulEkranu } from './miastoTeksty'
 import './aplikacja.css'
 import { Naglowek } from './Naglowek'
-import { PasekSerwisow, StopkaPrawna } from './PasekSerwisow'
+import { StopkaPrawna } from './PasekSerwisow'
 
 const EkranOkolica = lazy(async () => ({ default: (await ladujOkolice()).EkranOkolica }))
 const EkranPorownanie = lazy(async () => ({ default: (await ladujPorownanie()).EkranPorownanie }))
@@ -144,6 +144,8 @@ function Powloka() {
 
   useEffect(() => {
     // Pierwsze wejście: ani przewijania, ani przenoszenia fokusu.
+    // `okolica:null` to karta z linku, zanim adres się rozwiąże – to nadal pierwsze wejście.
+    if (poprzedniKlucz.current === 'okolica:null') poprzedniKlucz.current = klucz
     if (poprzedniKlucz.current !== klucz) {
       poprzedniKlucz.current = klucz
       czekaNaFokus.current = true
@@ -160,7 +162,6 @@ function Powloka() {
 
   return (
     <>
-      <PasekSerwisow />
       <Naglowek />
       {/* Link z `mst=` spoza rejestru (literówka, miasto z nowszej wersji): otwieramy Kraków, ale mówimy to
           wprost, zamiast po cichu pokazać inne miasto, niż prosił link (#223, contracts/url.md). */}
@@ -191,7 +192,7 @@ function Powloka() {
         {ekran === 'biznes' && <EkranBiznes />}
         {ekran === 'miasto' && <EkranMiasto />}
       </Suspense>
-      {/* Na Szukaj mapa ma pełną wysokość; linki prawne są tam w panelu (StopkaPrawna, wariant „panel”). */}
+      {/* Na Szukaj mapa ma pełną wysokość; linki partnerów i prawne są tam w panelu (StopkaPrawna, wariant „panel”). */}
       {ekran !== 'szukaj' && <StopkaPrawna />}
     </>
   )

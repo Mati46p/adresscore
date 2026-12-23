@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 56px;
+  height: var(--wys-naglowka);
   padding: 0 32px;
   background: var(--powierzchnia);
   border-bottom: 1px solid var(--linia);
@@ -71,10 +71,49 @@
     color: var(--tekst);
   }
 }
+.krok[aria-current="page"],
 .krok[aria-current="step"] {
   background: var(--akcent);
   border-color: var(--akcent);
   color: var(--powierzchnia);
+}
+.krok-licznik {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: var(--odstep-2);
+  padding: 0 var(--odstep-1);
+  border-radius: var(--promien-pelny);
+  background: var(--akcent-jasny);
+  color: var(--akcent-hover);
+  font-size: var(--rozmiar-xs);
+  font-weight: 700;
+}
+/* „Przejdź do treści”: pierwszy w tabulacji, widoczny dopiero z fokusem. */
+.przeskocz {
+  position: fixed;
+  top: var(--odstep-2);
+  left: var(--odstep-2);
+  z-index: var(--z-toast);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cel-dotyku);
+  padding: 0 var(--odstep-4);
+  border-radius: var(--promien);
+  background: var(--akcent);
+  color: var(--powierzchnia);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--odstep-4)));
+}
+.przeskocz:focus {
+  color: var(--powierzchnia);
+  transform: none;
+}
+main[tabindex="-1"]:focus {
+  outline: none;
 }
 
 @media (max-width: 1023.98px) /* bp-l */ {
@@ -119,7 +158,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-height: calc(100dvh - 56px);
+    max-height: calc(100dvh - var(--wys-naglowka));
     overflow-y: auto;
     padding: 16px;
     background: var(--powierzchnia);
